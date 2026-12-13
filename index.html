@@ -1,11 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#030a05">
 <title>Труба Смерти: Мопс-Диггер 3D</title>
 <style>
@@ -34,7 +32,7 @@
 
   #menu {
     position: fixed; inset: 0; z-index: 30; display: flex; align-items: center;
-    background: rgba(3, 14, 6, 0.48); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    background: rgba(3, 14, 6, 0.35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
   }
   .side { margin-left: 6vw; display: flex; flex-direction: column; gap: 14px; }
   .title { font-size: 30px; font-weight: 900; color: #85ff9e; text-shadow: 0 0 15px #2ecc71; text-transform: uppercase; }
@@ -173,9 +171,8 @@
 Силы на день: 6
 Шаг монстра за ночь: 4м
 Частота утечек газа: 10%
-Шанс предметов в трубе: 65%
-Длина трубы до выхода: 120м
-Стартовые предметы:
+Шанс предметов: 65%
+Длина трубы: 120м
  😷 Противогаз
  🧤 Перчатки (∞)
  🛠 Пилка
@@ -270,10 +267,11 @@ day: 1, st: 5, maxSt: 5, hu: 100, th: 100, sa: 100, ba: 100,
 light: true, fog: 0, lastStep: 0,
 z: 0, exit: 120, mon: -18,
 gasProb: 0.07, monStep: 4.2, hardMode: false, lootP: 0.65,
-inv: [], hb: [null, null, null], sel: 0,
+inv: new Array(0), hb: [null, null, null], sel: 0,
 mask: null, gloves: null,
 yaw: 0, pitch: 0, anim: 0, animType: '',
-items: [], cracks: [], gases: [], branches: [], glows: [], hov: null, curBr: null, nearWater: false
+items: new Array(0), cracks: new Array(0), gases: new Array(0), branches: new Array(0), glows: new Array(0),
+hov: null, curBr: null, nearWater: false
 };
 let actx = null, volW = 0.5, volM = 0.75;
 function beep(f, d, t = 'sine', v = 0.1) {
@@ -291,22 +289,22 @@ function closeM() { document.querySelectorAll('.modal').forEach(m => m.style.dis
 function startRun(mode) {
 closeM();
 G.gasProb = 0.07; G.monStep = 4.2; G.hardMode = false; G.lootP = 0.65; G.exit = 120;
-let hasMask = true, infG = false, startItems = [];
+let hasMask = true, infG = false;
 if (mode === 'super_easy') { G.maxSt = 10; G.gasProb = 0; infG = true; }
 else if (mode === 'easy') { G.maxSt = 8; G.gasProb = 0; }
 else if (mode === 'normal') { G.maxSt = 5; }
 else if (mode === 'hard') { G.maxSt = 4; G.hardMode = true; }
-initWorld({ hasMask, infG, startItems });
+initWorld({ hasMask: hasMask, infG: infG, startItems: new Array(0) });
 }
 function startCustom() {
 closeM();
-G.maxSt = +document.getElementById('cs').value;
-G.monStep = +document.getElementById('cm').value;
-G.gasProb = +document.getElementById('cg').value / 100;
-G.lootP = +document.getElementById('cl').value / 100;
-G.exit = +document.getElementById('cd').value;
+G.maxSt = Number(document.getElementById('cs').value);
+G.monStep = Number(document.getElementById('cm').value);
+G.gasProb = Number(document.getElementById('cg').value) / 100;
+G.lootP = Number(document.getElementById('cl').value) / 100;
+G.exit = Number(document.getElementById('cd').value);
 G.hardMode = false;
-const startItems = [];
+const startItems = new Array(0);
 if (document.getElementById('stSaw').checked) startItems.push('saw');
 if (document.getElementById('stGlow').checked) startItems.push('glowstick');
 if (document.getElementById('stEnergy').checked) startItems.push('energy');
@@ -314,18 +312,18 @@ if (document.getElementById('stBat').checked) startItems.push('battery');
 initWorld({
 hasMask: document.getElementById('stMask').checked,
 infG: document.getElementById('stGloves').checked,
-startItems
+startItems: startItems
 });
 }
 function initWorld(cfg) {
 G.run = true; G.end = false; G.sleep = false; G.back = false;
 G.day = 1; G.st = G.maxSt; G.hu = 100; G.th = 100; G.sa = 100; G.ba = 100;
 G.z = 0; G.mon = -18; G.yaw = 0; G.pitch = 0;
-G.inv = []; G.hb = [null, null, null]; G.sel = 0;
+G.inv.length = 0; G.hb[0] = null; G.hb[1] = null; G.hb[2] = null; G.sel = 0;
 G.mask = cfg.hasMask ? { id: 'gasmask', dur: 3, max: 3 } : null;
 G.gloves = cfg.infG ? { id: 'gloves', dur: 999, max: 999, inf: true } : null;
-G.items = []; G.cracks = []; G.gases = []; G.branches = []; G.glows = [];
-(cfg.startItems || []).forEach(id => giveItem(id));
+G.items.length = 0; G.cracks.length = 0; G.gases.length = 0; G.branches.length = 0; G.glows.length = 0;
+if (cfg.startItems) cfg.startItems.forEach(id => giveItem(id));
 const pool = ['mushroom', 'mushroom', 'bottle_empty', 'energy', 'glowstick', 'saw', 'wrench', 'battery', 'gasmask', 'gloves'];
 for (let d = 6; d < G.exit - 4; d += 4) {
 if (Math.random() < 0.16) G.cracks.push({ z: d });
@@ -333,7 +331,7 @@ if (G.gasProb > 0 && Math.random() < G.gasProb) G.gases.push({ z: d, hit: false 
 if (d % 28 === 0) G.branches.push({ z: d, open: false, looted: false });
 if (Math.random() < G.lootP) {
 const id = pool[Math.floor(Math.random() * pool.length)];
-G.items.push({ id, z: d + Math.random() * 2, x: (Math.random() - 0.5) * 0.9, got: false });
+G.items.push({ id: id, z: d + Math.random() * 2, x: (Math.random() - 0.5) * 0.9, got: false });
 }
 }
 document.getElementById('menu').style.display = 'none';
@@ -349,7 +347,7 @@ return w;
 }
 function giveItem(id) {
 if (weight() + DEFS[id].w > 50) { toast('Рюкзак полон (макс. 50 кг)!'); return false; }
-const it = { id, dur: DEFS[id].max, max: DEFS[id].max };
+const it = { id: id, dur: DEFS[id].max, max: DEFS[id].max };
 G.inv.push(it);
 const f = G.hb.findIndex(x => x === null);
 if (f !== -1) G.hb[f] = it;
@@ -457,7 +455,7 @@ G.ba = Math.min(100, G.ba + 50); G.anim = 1; G.animType = 'use';
 delItem(it); toast('+50% заряда фонарика');
 } else if (it.id === 'wrench') {
 const list = document.getElementById('repList'); list.innerHTML = '';
-const arr = [];
+const arr = new Array(0);
 if (G.mask && G.mask.dur < 3) arr.push({ n: '😷 Надетый противогаз', o: G.mask });
 if (G.gloves && !G.gloves.inf && G.gloves.dur < 5) arr.push({ n: '🧤 Надетые перчатки', o: G.gloves });
 G.inv.forEach(x => { if (x !== it && x.dur < x.max) arr.push({ n: ${DEFS[x.id].ico} ${DEFS[x.id].n}, o: x }); });
@@ -610,7 +608,7 @@ const w = vc.width, h = vc.height;
 const cx = w * 0.5 - G.yaw * w * 0.45, cy = h * 0.5 - G.pitch * h * 0.4;
 vctx.fillStyle = '#030d05'; vctx.fillRect(0, 0, w, h);
 const hasPurple = G.glows.some(gl => Math.abs(gl.z - G.z) < 10);
-const lightBoost = G.run ? (G.light && G.ba > 0 ? 1 : 0.25) : 0.7;
+const lightBoost = G.run ? (G.light && G.ba > 0 ? 1 : 0.25) : 0.75;
 for (let i = 14; i >= 1; i--) {
 const dist = i * 1.4 - (G.z % 1.4);
 const rad = Math.min(w, h) * 1.35 / Math.max(0.4, dist * 0.55);
