@@ -1,15 +1,25 @@
+1. Нажми значок редактирования (карандашик ✏️).
+2. Удали весь старый текст из файла и вставь новый код ниже.
+3. Нажми зелёную кнопку Commit changes.
+4. Подожди 40 секунд и обнови свою ссылку https://github.io в Chrome на телефоне — игра сразу заработает, и в меню браузера (⋮) появится кнопка «Добавить на главный экран».
+html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#030a05">
 <title>Труба Смерти: Мопс-Диггер 3D</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #030a05; color: #d8f5df; touch-action: none; }
   #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
-
-  /* Эффекты экрана: зелёный фильтр, CRT-помехи, сканлайны */
+  #loadStatus {
+    position: fixed; inset: 0; z-index: 99; background: #030a05; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; color: #85ff9e; font-size: 16px; text-align: center; padding: 20px;
+  }
   #greenTint {
     position: fixed; inset: 0; pointer-events: none; z-index: 2;
     background: radial-gradient(circle at center, rgba(15, 65, 25, 0.12) 35%, rgba(2, 18, 6, 0.78) 100%);
@@ -18,17 +28,13 @@
   #crtOverlay {
     position: fixed; inset: 0; pointer-events: none; z-index: 3;
     background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0px, rgba(0, 0, 0, 0.16) 1px, transparent 1px, transparent 3px);
-    opacity: 0.35; transition: opacity 0.4s;
+    opacity: 0.35;
   }
   #glitchBar {
     position: fixed; left: 0; width: 100%; height: 6px; background: rgba(120, 255, 150, 0.14);
     pointer-events: none; z-index: 4; display: none; mix-blend-mode: screen;
   }
-
-  /* Противогаз (округлые компактные линзы с чётким контуром и запотеванием) */
-  #gasMaskOverlay {
-    position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none;
-  }
+  #gasMaskOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
   #gasMaskOverlay svg { width: 100%; height: 100%; display: block; }
   #fogOverlay {
     position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0;
@@ -36,8 +42,6 @@
                 radial-gradient(circle at 68% 50%, rgba(210, 235, 220, 0.75) 0%, rgba(180, 215, 195, 0.35) 35%, transparent 65%);
     transition: opacity 0.25s linear;
   }
-
-  /* Плавные веки для ночи */
   .eyelid {
     position: fixed; left: 0; width: 100%; height: 55%; background: #010402;
     z-index: 40; pointer-events: none; transition: transform 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95);
@@ -46,33 +50,23 @@
   #eyelidBottom { bottom: 0; transform: translateY(105%); box-shadow: 0 -25px 45px #010402; }
   body.sleeping #eyelidTop { transform: translateY(0%); }
   body.sleeping #eyelidBottom { transform: translateY(0%); }
-
-  /* Главное меню */
   #mainMenu {
     position: fixed; inset: 0; z-index: 30; display: flex; align-items: center;
     background: rgba(3, 14, 6, 0.42); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   }
-  .menu-sidebar {
-    margin-left: 6vw; display: flex; flex-direction: column; gap: 16px; z-index: 2;
-  }
+  .menu-sidebar { margin-left: 6vw; display: flex; flex-direction: column; gap: 16px; z-index: 2; }
   .menu-title {
     font-size: clamp(24px, 4.5vw, 40px); font-weight: 900; letter-spacing: 2px;
-    color: #85ff9e; text-shadow: 0 0 18px rgba(65, 255, 105, 0.55); margin-bottom: 10px;
-    text-transform: uppercase;
+    color: #85ff9e; text-shadow: 0 0 18px rgba(65, 255, 105, 0.55); margin-bottom: 10px; text-transform: uppercase;
   }
   .menu-subtitle { font-size: 13px; color: #9cd4ab; margin-top: -10px; margin-bottom: 12px; opacity: 0.85; }
   .menu-btn {
     width: 220px; padding: 14px 20px; background: rgba(10, 32, 16, 0.82);
     border: 1px solid #3c8c50; border-left: 5px solid #5cff85; border-radius: 8px;
     color: #e4ffea; font-size: 17px; font-weight: 700; text-align: left; cursor: pointer;
-    transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.2s, box-shadow 0.2s;
+    transition: transform 0.2s, background 0.2s;
   }
-  .menu-btn:hover, .menu-btn:active {
-    transform: scale(1.08) translateX(6px); background: rgba(24, 72, 36, 0.95);
-    box-shadow: 0 0 20px rgba(92, 255, 133, 0.35);
-  }
-
-  /* Модальные окна по центру с красным крестиком */
+  .menu-btn:hover, .menu-btn:active { transform: scale(1.06) translateX(4px); background: rgba(24, 72, 36, 0.95); }
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 50; background: rgba(1, 8, 3, 0.78);
     display: none; align-items: center; justify-content: center; padding: 16px;
@@ -80,7 +74,6 @@
   .modal-box {
     position: relative; width: 100%; max-width: 460px; max-height: 85vh; overflow-y: auto;
     background: #0a1f10; border: 2px solid #3f9655; border-radius: 14px; padding: 20px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85);
   }
   .modal-close {
     position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%;
@@ -93,9 +86,8 @@
   .setting-row input[type="range"] { width: 100%; accent-color: #5cff85; }
   .diff-card {
     background: rgba(16, 48, 24, 0.85); border: 1px solid #37804a; border-radius: 10px;
-    padding: 11px 14px; margin-bottom: 10px; cursor: pointer; transition: 0.15s;
+    padding: 11px 14px; margin-bottom: 10px; cursor: pointer;
   }
-  .diff-card:hover, .diff-card:active { background: rgba(32, 92, 46, 0.95); border-color: #7dff9b; }
   .diff-card h4 { color: #7dff9b; font-size: 15px; margin-bottom: 3px; }
   .diff-card p { font-size: 12px; color: #b7dec2; }
   .cat-header {
@@ -107,8 +99,6 @@
     padding: 8px 10px; margin-bottom: 6px; font-size: 12px;
   }
   .info-item strong { color: #e2ffea; display: block; margin-bottom: 2px; }
-
-  /* Компактный игровой HUD */
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 15; display: none; }
   .hud-top-left {
     position: absolute; top: 10px; left: 10px; background: rgba(5, 18, 9, 0.72);
@@ -121,7 +111,6 @@
   .stat-bar { flex: 1; height: 6px; background: #132b19; border-radius: 3px; overflow: hidden; }
   .stat-fill { height: 100%; transition: width 0.25s; }
   .stat-val { width: 24px; text-align: right; font-weight: 700; font-size: 10px; }
-
   .hud-top-right {
     position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
     pointer-events: auto;
@@ -135,25 +124,20 @@
     background: rgba(12, 38, 19, 0.85); border: 1px solid #459c5b; border-radius: 8px;
     color: #e2ffea; padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
   }
-  .icon-btn:active { transform: scale(0.95); }
-
-  /* Прицел и компактное мини-описание прямо над хотбаром */
   #crosshair {
     position: absolute; top: 50%; left: 50%; width: 8px; height: 8px;
     margin: -4px 0 0 -4px; border: 1.5px solid rgba(140, 255, 165, 0.65); border-radius: 50%;
   }
   #hoverTooltip {
-    position: absolute; bottom: 68px; left: 50%; transform: translateX(-50%);
-    background: rgba(5, 20, 9, 0.9); border: 1px solid #52b86b; border-radius: 8px;
+    position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%);
+    background: rgba(5, 20, 9, 0.92); border: 1px solid #52b86b; border-radius: 8px;
     padding: 4px 10px; display: none; align-items: center; gap: 7px; white-space: nowrap;
-    font-size: 11px; pointer-events: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    font-size: 11px; pointer-events: auto;
   }
   #hoverTooltip .take-btn {
     background: #2f8f46; border: none; border-radius: 5px; color: #fff; padding: 3px 7px;
     font-size: 11px; font-weight: 700; cursor: pointer;
   }
-
-  /* Нижняя панель действий и хотбар на 3 слота */
   .hud-bottom {
     position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
     width: calc(100% - 16px); max-width: 520px; display: flex; flex-direction: column; gap: 6px;
@@ -164,42 +148,42 @@
     background: rgba(16, 52, 26, 0.9); border: 1px solid #52b86b; border-radius: 9px;
     color: #e8ffed; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
   }
-  .act-btn:active { transform: scale(0.96); background: #267339; }
   .act-btn.warn { border-color: #d9822b; background: rgba(58, 32, 10, 0.9); }
-
   .hotbar-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
   .slot {
     flex: 1; max-width: 125px; height: 46px; background: rgba(7, 24, 12, 0.85);
     border: 1.5px solid #357a47; border-radius: 9px; padding: 4px 6px;
     display: flex; flex-direction: column; justify-content: center; align-items: center;
-    font-size: 11px; cursor: pointer; position: relative;
+    font-size: 11px; cursor: pointer;
   }
-  .slot.active { border-color: #7dff9b; background: rgba(24, 74, 37, 0.92); box-shadow: 0 0 10px rgba(125,255,155,0.3); }
+  .slot.active { border-color: #7dff9b; background: rgba(24, 74, 37, 0.92); }
   .slot-name { font-weight: 700; color: #e2ffea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .slot-sub { font-size: 9px; color: #96cfa5; }
-
   #toastMsg {
     position: absolute; top: 68px; left: 50%; transform: translateX(-50%);
     background: rgba(8, 28, 14, 0.92); border: 1px solid #5cff85; border-radius: 8px;
     padding: 5px 12px; font-size: 12px; color: #d8ffdf; opacity: 0; transition: opacity 0.3s;
     pointer-events: none; text-align: center; max-width: 85%;
   }
-
-  /* Концовки */
   #endingScreen {
     position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column;
     align-items: center; justify-content: flex-end; padding: 24px; background: #020804;
   }
   #endingCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .ending-card {
+    position: relative; z-index: 2; background: rgba(6, 20, 10, 0.88); border: 2px solid #4ea864;
+    border-radius: 14px; padding: 16px 20px; text-align: center; max-width: 420px; width: 100%;
+  }
+  .ending-card h2 { font-size: 20px; margin-bottom: 6px; color: #85ff9e; }
+  .ending-card p { font-size: 13px; color: #c7ebd1; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<div id="loadStatus">Загрузка 3D-движка трубы...<br><span style="font-size:12px;color:#8ab896;margin-top:6px;">Подождите пару секунд</span></div>
+<canvas id="gameCanvas"></canvas>
+<div id="greenTint"></div>
 Используйте код с осторожностью.
-position: relative; z-index: 2; background: rgba(6, 20, 10, 0.88); border: 2px solid #4ea864;
-border-radius: 14px; padding: 16px 20px; text-align: center; max-width: 420px; width: 100%;
-}
-.ending-card h2 { font-size: 20px; margin-bottom: 6px; color: #85ff9e; }
-.ending-card p { font-size: 13px; color: #c7ebd1; margin-bottom: 12px; }
-
-
 Труба Смерти
 Хоррор выживание мопса-диггера
 ▶ Играть
@@ -239,6 +223,9 @@ border-radius: 14px; padding: 16px 20px; text-align: center; max-width: 420px; w
 💧 Вода
 Бутылка воды (10 кг)Многоразовая. Наполняется в расщелинах с капающей водой; питьё даёт +25 жажды.
 Энергетик (15 кг)Восстанавливает +10 жажды и +1 силу за 1 глоток.
+💡 Свет
+Фонарик (встроенный)Освещает путь и даёт +3 рассудка ночью при наличии заряда.
+Светящаяся палочка (1 кг)При использовании бросается вперёд по трубе, освещает путь фиолетовым светом и бережёт рассудок.
 🛠 Расходники
 Пилка / Заточка (1 кг)Позволяет вскрыть запертую ржавую решётку на развилке.
 Гаечный ключ (3 кг)Одноразовый инструмент: полностью чинит выбранный предмет или экипировку.
@@ -289,7 +276,29 @@ border-radius: 14px; padding: 16px 20px; text-align: center; max-width: 420px; w
 Мопс-диггер выбрался из трубы смерти, и к нему уже мчится скорая помощь.
 В главное меню
 
-// === АУДИО-ДВИЖОК (Web Audio API без внешних файлов) ===
+// Загрузка Three.js с 3 запасных серверов (защита от блокировок)
+(function loadThreeWithFallback() {
+const urls = [
+'unpkg.com',
+'jsdelivr.net',
+'cloudflare.com'
+];
+let idx = 0;
+function tryNext() {
+if (window.THREE) { initGameEngine(); return; }
+if (idx >= urls.length) {
+document.getElementById('loadStatus').innerHTML = 'Не удалось загрузить 3D-движок.
+Проверьте подключение к интернету и обновите страницу.';
+return;
+}
+const s = document.createElement('script');
+s.src = urls[idx++];
+s.onload = () => { if (window.THREE) initGameEngine(); else tryNext(); };
+s.onerror = tryNext;
+document.head.appendChild(s);
+}
+tryNext();
+})();
 let audioCtx = null;
 const audioCfg = { water: 0.5, monster: 0.75 };
 function initAudio() {
@@ -300,8 +309,7 @@ function playBeep(freq, dur, type = 'sine', vol = 0.12) {
 if (!audioCtx) return;
 const osc = audioCtx.createOscillator();
 const gain = audioCtx.createGain();
-osc.type = type;
-osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
 gain.gain.setValueAtTime(vol, audioCtx.currentTime);
 gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
 osc.connect(gain); gain.connect(audioCtx.destination);
@@ -309,33 +317,30 @@ osc.start(); osc.stop(audioCtx.currentTime + dur);
 }
 function playWaterDrip(isFill = false) {
 if (!audioCtx || audioCfg.water <= 0.01) return;
-const vol = audioCfg.water * (isFill ? 0.25 : 0.09);
+const vol = audioCfg.water * (isFill ? 0.25 : 0.08);
 playBeep(isFill ? 520 : 880, isFill ? 0.35 : 0.14, 'sine', vol);
-setTimeout(() => playBeep(isFill ? 680 : 620, 0.22, 'sine', vol * 0.45), 140);
 }
 function playCrawlSound() {
 if (!audioCtx) return;
 playBeep(95, 0.18, 'triangle', 0.14);
-setTimeout(() => playBeep(75, 0.16, 'triangle', 0.12), 140);
 }
 function playMonsterGroan(proximity) {
 if (!audioCtx || audioCfg.monster <= 0.01) return;
 const vol = Math.min(0.35, audioCfg.monster * (0.06 + proximity * 0.25));
 playBeep(52 - proximity * 14, 0.85, 'sawtooth', vol);
 }
-// === БАЗА ПРЕДМЕТОВ И КЛАССИФИКАЦИЯ ===
 const ITEM_DEFS = {
 mushroom: { name: 'Гриб-поганка', cat: 'Еда', icon: '🍄', weight: 5, short: '+15 голода (-1 сила)', maxDur: 1 },
 bottle_empty: { name: 'Пустая бутылка', cat: 'Вода', icon: '💧', weight: 10, short: 'Наполняется у трещин', maxDur: 1 },
 bottle_full: { name: 'Бутылка воды', cat: 'Вода', icon: '💧', weight: 10, short: '+25 жажды', maxDur: 1 },
 energy: { name: 'Энергетик', cat: 'Вода', icon: '💧', weight: 15, short: '+10 жажды, +1 сила', maxDur: 1 },
+glowstick: { name: 'Светящаяся палочка', cat: 'Свет', icon: '💡', weight: 1, short: 'Бросок: фиолетовый свет', maxDur: 1 },
 saw: { name: 'Пилка', cat: 'Расходники', icon: '🛠', weight: 1, short: 'Вскрывает решётки', maxDur: 2 },
-wrench: { name: 'Гаечный ключ', cat: 'Расходники', icon: '🛠', weight: 3, short: 'Чинит 1 предмет полностью', maxDur: 1 },
+wrench: { name: 'Гаечный ключ', cat: 'Расходники', icon: '🛠', weight: 3, short: 'Чинит 1 предмет', maxDur: 1 },
 battery: { name: 'Батарейка', cat: 'Расходники', icon: '🛠', weight: 2, short: '+50% заряда фонаря', maxDur: 1 },
-gasmask: { name: 'Противогаз', cat: 'Экипировка', icon: '😷', weight: 20, short: 'Защита от газа и ночи (3н)', maxDur: 3 },
+gasmask: { name: 'Противогаз', cat: 'Экипировка', icon: '😷', weight: 20, short: 'Защита от газа (3н)', maxDur: 3 },
 gloves: { name: 'Диггер-перчатки', cat: 'Экипировка', icon: '😷', weight: 4, short: 'Шаг x2 (5 прочности)', maxDur: 5 }
 };
-// === СОСТОЯНИЕ ИГРЫ ===
 const state = {
 started: false, ended: false, sleeping: false, lookingBack: false,
 day: 1, stamina: 5, maxStamina: 5, hunger: 100, thirst: 100, sanity: 100, battery: 100,
@@ -347,173 +352,26 @@ equippedMask: null, equippedGloves: null,
 hoveredObj: null, activeBranch: null, nearWaterCrack: false,
 yaw: 0, pitch: 0, animType: null, animTimer: 0
 };
-// === THREE.JS СЦЕНА И ОПТИМИЗАЦИЯ ===
+let scene, camera, renderer, spotLight, pawsGroup, leftPaw, rightPaw, handHolder, monsterGroup;
+const segments = [], worldObjects = [], branchGroups = [], gasZones = [], thrownLights = [];
+function initGameEngine() {
+document.getElementById('loadStatus').style.display = 'none';
 const canvas = document.getElementById('gameCanvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
 renderer.setSize(window.innerWidth, window.innerHeight);
-const scene = new THREE.Scene();
+scene = new THREE.Scene();
 scene.background = new THREE.Color(0x030e06);
 scene.fog = new THREE.FogExp2(0x061f0d, 0.085);
-const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 26);
+camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 26);
 camera.position.set(0, -0.15, 0);
-const ambientLight = new THREE.AmbientLight(0x1b4d28, 0.55);
-scene.add(ambientLight);
-const spotLight = new THREE.SpotLight(0xd8ffe2, 2.2, 22, Math.PI / 4.2, 0.55, 1.2);
+scene.add(new THREE.AmbientLight(0x1b4d28, 0.55));
+spotLight = new THREE.SpotLight(0xd8ffe2, 2.2, 22, Math.PI / 4.2, 0.55, 1.2);
 spotLight.position.set(0, 0.05, 0.1);
 spotLight.target.position.set(0, -0.15, -5);
-camera.add(spotLight);
-camera.add(spotLight.target);
+camera.add(spotLight); camera.add(spotLight.target);
 scene.add(camera);
-// Текстура ржавой узкой трубы
-function createPipeTexture() {
-const c = document.createElement('canvas');
-c.width = 256; c.height = 256;
-const ctx = c.getContext('2d');
-ctx.fillStyle = '#1f2921';
-ctx.fillRect(0, 0, 256, 256);
-for (let i = 0; i < 600; i++) {
-ctx.fillStyle = Math.random() > 0.5 ? 'rgba(65,42,24,0.22)' : 'rgba(12,24,15,0.25)';
-ctx.fillRect(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 14, 3 + Math.random() * 8);
-}
-ctx.strokeStyle = '#111a13'; ctx.lineWidth = 4;
-ctx.strokeRect(2, 2, 252, 252);
-const tex = new THREE.CanvasTexture(c);
-tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-tex.repeat.set(3, 2);
-return tex;
-}
-const pipeMat = new THREE.MeshStandardMaterial({ map: createPipeTexture(), roughness: 0.88, metalness: 0.35, side: THREE.BackSide });
-const pipeGeo = new THREE.CylinderGeometry(1.15, 1.15, 4, 16, 1, true);
-pipeGeo.rotateX(Math.PI / 2);
-const segments = [];
-const worldObjects = [];
-const branchGroups = [];
-const gasZones = [];
-// Генерация трубы, предметов, трещин с водой, утечек газа и 3D-развилок
-function buildWorld() {
-segments.forEach(s => scene.remove(s)); segments.length = 0;
-worldObjects.forEach(o => scene.remove(o.mesh)); worldObjects.length = 0;
-branchGroups.forEach(b => scene.remove(b.group)); branchGroups.length = 0;
-gasZones.forEach(g => scene.remove(g.mesh)); gasZones.length = 0;
-const totalLen = Math.abs(state.exitZ) + 24;
-for (let z = 20; z >= -totalLen; z -= 4) {
-const seg = new THREE.Mesh(pipeGeo, pipeMat);
-seg.position.z = z;
-scene.add(seg);
-segments.push(seg);
-if (z < -6 && z > state.exitZ + 6) {
-// Трещина с водой
-if (Math.random() < 0.16) {
-const crack = new THREE.Mesh(
-new THREE.PlaneGeometry(0.45, 0.7),
-new THREE.MeshBasicMaterial({ color: 0x2980b9, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
-);
-crack.position.set(0.95, 0.2, z);
-crack.rotation.y = -Math.PI / 2;
-scene.add(crack);
-worldObjects.push({ type: 'water_crack', z, mesh: crack });
-}
-// Утечка ядовитого газа
-if (state.gasEnabled && Math.random() < 0.14) {
-const gasMesh = new THREE.Mesh(
-new THREE.CylinderGeometry(0.95, 0.95, 3.2, 10, 1, true),
-new THREE.MeshBasicMaterial({ color: 0x99cc22, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
-);
-gasMesh.rotation.x = Math.PI / 2;
-gasMesh.position.z = z;
-scene.add(gasMesh);
-gasZones.push({ z, mesh: gasMesh, triggered: false });
-}
-// 3D-развилка (герметичный боковой туннель с решёткой)
-if (Math.abs(z) % 28 === 0) {
-const bGroup = new THREE.Group();
-bGroup.position.set(0, 0, z);
-const sideTunnel = new THREE.Mesh(
-new THREE.CylinderGeometry(0.85, 0.85, 2.6, 12, 1, true),
-pipeMat
-);
-sideTunnel.rotation.z = Math.PI / 2;
-sideTunnel.position.set(1.5, -0.1, 0);
-bGroup.add(sideTunnel);
-const endCap = new THREE.Mesh(new THREE.CircleGeometry(0.85, 12), new THREE.MeshStandardMaterial({ color: 0x0c170e }));
-endCap.rotation.y = -Math.PI / 2;
-endCap.position.set(2.75, -0.1, 0);
-bGroup.add(endCap);
-// Решётка внутри бокового туннеля
-const grateGroup = new THREE.Group();
-grateGroup.position.set(1.35, -0.1, 0);
-const barMat = new THREE.MeshStandardMaterial({ color: 0x5c3824, metalness: 0.7, roughness: 0.4 });
-for (let b = -0.55; b <= 0.55; b += 0.22) {
-const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 6), barMat);
-bar.position.z = b;
-grateGroup.add(bar);
-}
-bGroup.add(grateGroup);
-scene.add(bGroup);
-branchGroups.push({ z, group: bGroup, grate: grateGroup, opened: false, looted: false });
-}
-// Спавн предметов
-if (Math.random() < state.lootChance) {
-const pool = ['mushroom', 'mushroom', 'bottle_empty', 'energy', 'saw', 'wrench', 'battery', 'gasmask', 'gloves'];
-const id = pool[Math.floor(Math.random() * pool.length)];
-const mesh = createItemMesh(id);
-const angle = id === 'mushroom' ? (Math.random() > 0.5 ? 0.55 : -0.55) : (Math.random() - 0.5) * 0.7;
-mesh.position.set(Math.sin(angle) * 0.72, -0.82 + Math.abs(Math.sin(angle)) * 0.25, z - (Math.random() * 1.8));
-if (id === 'mushroom') mesh.rotation.z = -angle * 0.8;
-scene.add(mesh);
-worldObjects.push({ type: 'item', itemId: id, z: mesh.position.z, mesh, collected: false });
-}
-}
-}
-}
-// Детализированные 3D-модели предметов
-function createItemMesh(id) {
-const g = new THREE.Group();
-if (id === 'mushroom') {
-const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0xd9d2c5 }));
-stem.position.y = 0.12;
-const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 10), new THREE.MeshStandardMaterial({ color: 0xc4bca8 }));
-ring.rotation.x = Math.PI / 2; ring.position.y = 0.17;
-const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x7a8f52 }));
-cap.position.y = 0.21;
-g.add(stem, ring, cap);
-} else if (id === 'bottle_empty' || id === 'bottle_full') {
-const body = new THREE.Mesh(
-new THREE.CylinderGeometry(0.075, 0.075, 0.28, 10),
-new THREE.MeshStandardMaterial({ color: id === 'bottle_full' ? 0x3da5d9 : 0xa8d8ea, transparent: true, opacity: id === 'bottle_full' ? 0.82 : 0.42 })
-);
-body.rotation.z = Math.PI / 2; body.position.y = 0.08;
-const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.05, 8), new THREE.MeshStandardMaterial({ color: 0x1b5e91 }));
-cap.rotation.z = Math.PI / 2; cap.position.set(0.16, 0.08, 0);
-g.add(body, cap);
-} else if (id === 'energy') {
-const can = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.22, 10), new THREE.MeshStandardMaterial({ color: 0x2ecc71, metalness: 0.6 }));
-can.rotation.z = Math.PI / 2; can.position.y = 0.07;
-g.add(can);
-} else if (id === 'saw' || id === 'wrench') {
-const metal = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.06), new THREE.MeshStandardMaterial({ color: 0x95a5a6, metalness: 0.8 }));
-metal.position.y = 0.03;
-g.add(metal);
-} else if (id === 'battery') {
-const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8), new THREE.MeshStandardMaterial({ color: 0xf1c40f, metalness: 0.5 }));
-bat.rotation.z = Math.PI / 2; bat.position.y = 0.05;
-g.add(bat);
-} else if (id === 'gasmask') {
-const mask = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2c3e32 }));
-mask.position.y = 0.14;
-const filter = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.09, 8), new THREE.MeshStandardMaterial({ color: 0x4b6352 }));
-filter.position.set(0, 0.1, 0.14); filter.rotation.x = Math.PI / 2;
-g.add(mask, filter);
-} else {
-const glove = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.14), new THREE.MeshStandardMaterial({ color: 0x8e5b32 }));
-glove.position.y = 0.04;
-g.add(glove);
-}
-return g;
-}
-// === ЛАПЫ МОПСА, ДИГГЕРСКИЕ ПЕРЧАТКИ И ПРЕДМЕТ В РУКЕ ===
-const pawsGroup = new THREE.Group();
+pawsGroup = new THREE.Group();
 pawsGroup.visible = false;
 camera.add(pawsGroup);
 const furMat = new THREE.MeshStandardMaterial({ color: 0xc9a679, roughness: 0.9 });
@@ -523,34 +381,17 @@ const p = new THREE.Group();
 const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.42, 8), furMat);
 arm.rotation.x = Math.PI / 2.4;
 const gloveCover = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.09, 0.26, 8), gloveMat);
-gloveCover.rotation.x = Math.PI / 2.4;
-gloveCover.position.set(0, 0.03, -0.08);
-gloveCover.visible = false;
-p.add(arm, gloveCover);
-p.position.set(xSide * 0.28, -0.34, -0.45);
+gloveCover.rotation.x = Math.PI / 2.4; gloveCover.position.set(0, 0.03, -0.08); gloveCover.visible = false;
+p.add(arm, gloveCover); p.position.set(xSide * 0.28, -0.34, -0.45);
 p.userData.glove = gloveCover;
 return p;
 }
-const leftPaw = makePaw(-1);
-const rightPaw = makePaw(1);
+leftPaw = makePaw(-1); rightPaw = makePaw(1);
 pawsGroup.add(leftPaw, rightPaw);
-const handHolder = new THREE.Group();
+handHolder = new THREE.Group();
 handHolder.position.set(0.02, 0.06, -0.16);
 rightPaw.add(handHolder);
-// === ЛЁГКИЕ ЧАСТИЦЫ ПЫЛИ ===
-const dustGeo = new THREE.BufferGeometry();
-const dustCount = 90;
-const dustPos = new Float32Array(dustCount * 3);
-for (let i = 0; i < dustCount * 3; i += 3) {
-dustPos[i] = (Math.random() - 0.5) * 1.8;
-dustPos[i + 1] = (Math.random() - 0.5) * 1.8;
-dustPos[i + 2] = -Math.random() * 14;
-}
-dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-const dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x85d696, size: 0.025, transparent: true, opacity: 0.45 }));
-scene.add(dustPoints);
-// === МОНСТР ПОЗАДИ ИГРОКА ===
-const monsterGroup = new THREE.Group();
+monsterGroup = new THREE.Group();
 const mBody = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshStandardMaterial({ color: 0x050a06 }));
 const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
 const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat); eyeL.position.set(-0.18, 0.14, -0.48);
@@ -558,15 +399,104 @@ const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat); eyeR
 monsterGroup.add(mBody, eyeL, eyeR);
 monsterGroup.position.set(0, -0.1, 18);
 scene.add(monsterGroup);
-// === УПРАВЛЕНИЕ МЕНЮ И СТАРТ ===
-function openModal(id) {
-initAudio(); playBeep(440, 0.08, 'sine', 0.08);
-closeModals();
-document.getElementById(id).style.display = 'flex';
+buildWorld();
+animate();
 }
-function closeModals() {
-document.querySelectorAll('.modal-backdrop').forEach(m => m.style.display = 'none');
+function createPipeTexture() {
+const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+const ctx = c.getContext('2d');
+ctx.fillStyle = '#1f2921'; ctx.fillRect(0, 0, 256, 256);
+for (let i = 0; i < 500; i++) {
+ctx.fillStyle = Math.random() > 0.5 ? 'rgba(65,42,24,0.22)' : 'rgba(12,24,15,0.25)';
+ctx.fillRect(Math.random() * 256, Math.random() * 256, 8, 5);
 }
+const tex = new THREE.CanvasTexture(c);
+tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 2);
+return tex;
+}
+function createItemMesh(id) {
+const g = new THREE.Group();
+if (id === 'mushroom') {
+const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0xd9d2c5 }));
+stem.position.y = 0.12;
+const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x7a8f52 }));
+cap.position.y = 0.21; g.add(stem, cap);
+} else if (id === 'glowstick') {
+const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8), new THREE.MeshBasicMaterial({ color: 0xc05cff }));
+stick.rotation.z = Math.PI / 2; stick.position.y = 0.04; g.add(stick);
+} else if (id === 'bottle_empty' || id === 'bottle_full') {
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.28, 10), new THREE.MeshStandardMaterial({ color: id === 'bottle_full' ? 0x3da5d9 : 0xa8d8ea, transparent: true, opacity: 0.65 }));
+body.rotation.z = Math.PI / 2; body.position.y = 0.08; g.add(body);
+} else if (id === 'energy') {
+const can = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.22, 10), new THREE.MeshStandardMaterial({ color: 0x2ecc71 }));
+can.rotation.z = Math.PI / 2; can.position.y = 0.07; g.add(can);
+} else if (id === 'saw' || id === 'wrench') {
+const metal = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.06), new THREE.MeshStandardMaterial({ color: 0x95a5a6 }));
+metal.position.y = 0.03; g.add(metal);
+} else if (id === 'battery') {
+const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8), new THREE.MeshStandardMaterial({ color: 0xf1c40f }));
+bat.rotation.z = Math.PI / 2; bat.position.y = 0.05; g.add(bat);
+} else if (id === 'gasmask') {
+const mask = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2c3e32 }));
+mask.position.y = 0.14; g.add(mask);
+} else {
+const glove = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.14), new THREE.MeshStandardMaterial({ color: 0x8e5b32 }));
+glove.position.y = 0.04; g.add(glove);
+}
+return g;
+}
+function buildWorld() {
+segments.forEach(s => scene.remove(s)); segments.length = 0;
+worldObjects.forEach(o => scene.remove(o.mesh)); worldObjects.length = 0;
+branchGroups.forEach(b => scene.remove(b.group)); branchGroups.length = 0;
+gasZones.forEach(g => scene.remove(g.mesh)); gasZones.length = 0;
+thrownLights.forEach(l => scene.remove(l)); thrownLights.length = 0;
+const pipeMat = new THREE.MeshStandardMaterial({ map: createPipeTexture(), roughness: 0.88, side: THREE.BackSide });
+const pipeGeo = new THREE.CylinderGeometry(1.15, 1.15, 4, 14, 1, true);
+pipeGeo.rotateX(Math.PI / 2);
+const totalLen = Math.abs(state.exitZ) + 24;
+for (let z = 20; z >= -totalLen; z -= 4) {
+const seg = new THREE.Mesh(pipeGeo, pipeMat); seg.position.z = z;
+scene.add(seg); segments.push(seg);
+if (z < -6 && z > state.exitZ + 6) {
+if (Math.random() < 0.16) {
+const crack = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.7), new THREE.MeshBasicMaterial({ color: 0x2980b9, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+crack.position.set(0.95, 0.2, z); crack.rotation.y = -Math.PI / 2;
+scene.add(crack); worldObjects.push({ type: 'water_crack', z, mesh: crack });
+}
+if (state.gasEnabled && Math.random() < 0.07) {
+const gasMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3.2, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x99cc22, transparent: true, opacity: 0.24, side: THREE.DoubleSide }));
+gasMesh.rotation.x = Math.PI / 2; gasMesh.position.z = z;
+scene.add(gasMesh); gasZones.push({ z, mesh: gasMesh, triggered: false });
+}
+if (Math.abs(z) % 28 === 0) {
+const bGroup = new THREE.Group(); bGroup.position.set(0, 0, z);
+const sideTunnel = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 2.6, 12, 1, true), pipeMat);
+sideTunnel.rotation.z = Math.PI / 2; sideTunnel.position.set(1.5, -0.1, 0);
+bGroup.add(sideTunnel);
+const grateGroup = new THREE.Group(); grateGroup.position.set(1.35, -0.1, 0);
+const barMat = new THREE.MeshStandardMaterial({ color: 0x5c3824 });
+for (let b = -0.55; b <= 0.55; b += 0.22) {
+const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 6), barMat);
+bar.position.z = b; grateGroup.add(bar);
+}
+bGroup.add(grateGroup); scene.add(bGroup);
+branchGroups.push({ z, group: bGroup, grate: grateGroup, opened: false, looted: false });
+}
+if (Math.random() < state.lootChance) {
+const pool = ['mushroom', 'mushroom', 'bottle_empty', 'energy', 'glowstick', 'saw', 'wrench', 'battery', 'gasmask', 'gloves'];
+const id = pool[Math.floor(Math.random() * pool.length)];
+const mesh = createItemMesh(id);
+const angle = id === 'mushroom' ? (Math.random() > 0.5 ? 0.55 : -0.55) : (Math.random() - 0.5) * 0.7;
+mesh.position.set(Math.sin(angle) * 0.72, -0.82 + Math.abs(Math.sin(angle)) * 0.25, z - (Math.random() * 1.8));
+if (id === 'mushroom') mesh.rotation.z = -angle * 0.8;
+scene.add(mesh); worldObjects.push({ type: 'item', itemId: id, z: mesh.position.z, mesh, collected: false });
+}
+}
+}
+}
+function openModal(id) { initAudio(); playBeep(440, 0.08); closeModals(); document.getElementById(id).style.display = 'flex'; }
+function closeModals() { document.querySelectorAll('.modal-backdrop').forEach(m => m.style.display = 'none'); }
 function openDifficultyModal() { openModal('difficultyModal'); }
 function startGame(mode) {
 initAudio(); closeModals();
@@ -584,8 +514,7 @@ state.maxStamina = parseInt(document.getElementById('cStamina').value, 10);
 state.lootChance = parseInt(document.getElementById('cLoot').value, 10) / 100;
 state.monsterMult = parseFloat(document.getElementById('cMonster').value);
 state.gasEnabled = document.getElementById('cGas').checked;
-const infGloves = document.getElementById('cInfGloves').checked;
-beginRun(infGloves);
+beginRun(document.getElementById('cInfGloves').checked);
 }
 function beginRun(infGloves) {
 state.started = true; state.ended = false; state.sleeping = false; state.lookingBack = false;
@@ -597,12 +526,8 @@ state.equippedGloves = infGloves ? { id: 'gloves', dur: 999, maxDur: 999, infini
 document.getElementById('mainMenu').style.display = 'none';
 document.getElementById('hud').style.display = 'block';
 pawsGroup.visible = true;
-buildWorld();
-updateEquipmentVisuals();
-updateHandItem();
-updateHUD();
+buildWorld(); updateEquipmentVisuals(); updateHandItem(); updateHUD();
 }
-// === ИНВЕНТАРЬ, ЭКИПИРОВКА И ХОТБАР ===
 function getTotalWeight() {
 let w = 0;
 state.inventory.forEach(it => w += ITEM_DEFS[it.id].weight);
@@ -612,23 +537,17 @@ return w;
 }
 function addItemToPlayer(id) {
 const def = ITEM_DEFS[id];
-if (getTotalWeight() + def.weight > 50) {
-showToast('Рюкзак переполнен (макс. 50 кг)!');
-return false;
-}
+if (getTotalWeight() + def.weight > 50) { showToast('Рюкзак переполнен (макс. 50 кг)!'); return false; }
 const obj = { id, dur: def.maxDur, maxDur: def.maxDur };
 state.inventory.push(obj);
 const freeSlot = state.hotbar.findIndex(s => s === null);
 if (freeSlot !== -1) state.hotbar[freeSlot] = obj;
-updateHotbarUI();
-updateHandItem();
+updateHotbarUI(); updateHandItem();
 return true;
 }
 function selectSlot(idx) {
 state.selectedSlot = idx;
-for (let i = 0; i < 3; i++) {
-document.getElementById('slot' + i).classList.toggle('active', i === idx);
-}
+for (let i = 0; i < 3; i++) document.getElementById('slot' + i).classList.toggle('active', i === idx);
 updateHandItem();
 }
 function updateHotbarUI() {
@@ -646,149 +565,90 @@ el.innerHTML = <div class="slot-name">Пусто</div><div class="slot-sub">Сл
 function updateHandItem() {
 while (handHolder.children.length) handHolder.remove(handHolder.children[0]);
 const it = state.hotbar[state.selectedSlot];
-if (it) {
-const mesh = createItemMesh(it.id);
-mesh.scale.set(0.65, 0.65, 0.65);
-handHolder.add(mesh);
-}
+if (it) { const mesh = createItemMesh(it.id); mesh.scale.set(0.65, 0.65, 0.65); handHolder.add(mesh); }
 }
 function updateEquipmentVisuals() {
-const maskEl = document.getElementById('gasMaskOverlay');
-const cracksEl = document.getElementById('maskCracks');
-if (state.equippedMask) {
-maskEl.style.display = 'block';
-cracksEl.style.display = state.equippedMask.dur <= 1 ? 'block' : 'none';
-} else {
-maskEl.style.display = 'none';
-}
-const hasGloves = !!state.equippedGloves;
-leftPaw.userData.glove.visible = hasGloves;
-rightPaw.userData.glove.visible = hasGloves;
+document.getElementById('gasMaskOverlay').style.display = state.equippedMask ? 'block' : 'none';
+document.getElementById('maskCracks').style.display = (state.equippedMask && state.equippedMask.dur <= 1) ? 'block' : 'none';
+leftPaw.userData.glove.visible = !!state.equippedGloves;
+rightPaw.userData.glove.visible = !!state.equippedGloves;
 }
 function openInventory() {
 document.getElementById('invWeight').textContent = getTotalWeight();
 document.getElementById('eqMaskText').textContent = state.equippedMask ? Надета (${state.equippedMask.dur}/3н) : 'Снята';
 document.getElementById('eqGlovesText').textContent = state.equippedGloves ? (state.equippedGloves.infinite ? 'Надеты (∞)' : Надеты (${state.equippedGloves.dur}/5)) : 'Сняты';
-const list = document.getElementById('invList');
-list.innerHTML = '';
+const list = document.getElementById('invList'); list.innerHTML = '';
 if (state.inventory.length === 0) {
 list.innerHTML = 'В рюкзаке пока пусто.';
 } else {
 state.inventory.forEach((it, idx) => {
 const def = ITEM_DEFS[it.id];
-const row = document.createElement('div');
-row.className = 'info-item';
+const row = document.createElement('div'); row.className = 'info-item';
 row.style.display = 'flex'; row.style.justifyContent = 'space-between'; row.style.alignItems = 'center';
 row.innerHTML = <div><strong>${def.icon} ${def.name} (${def.weight}кг)</strong><span>${def.short} • Прочн: ${it.dur}/${it.maxDur}</span></div>;
-const btns = document.createElement('div');
-btns.style.display = 'flex'; btns.style.gap = '5px';
+const btns = document.createElement('div'); btns.style.display = 'flex'; btns.style.gap = '5px';
 if (it.id === 'gasmask' || it.id === 'gloves') {
-const eqBtn = document.createElement('button');
-eqBtn.className = 'act-btn'; eqBtn.textContent = 'Надеть';
-eqBtn.onclick = () => { equipItem(idx); openInventory(); };
-btns.appendChild(eqBtn);
+const eqBtn = document.createElement('button'); eqBtn.className = 'act-btn'; eqBtn.textContent = 'Надеть';
+eqBtn.onclick = () => { equipItem(idx); openInventory(); }; btns.appendChild(eqBtn);
 } else {
-const hbBtn = document.createElement('button');
-hbBtn.className = 'act-btn'; hbBtn.textContent = 'В слот';
+const hbBtn = document.createElement('button'); hbBtn.className = 'act-btn'; hbBtn.textContent = 'В слот';
 hbBtn.onclick = () => { state.hotbar[state.selectedSlot] = it; updateHotbarUI(); updateHandItem(); showToast('Взято в лапу'); };
 btns.appendChild(hbBtn);
 }
-const dropBtn = document.createElement('button');
-dropBtn.className = 'act-btn warn'; dropBtn.textContent = '✕';
-dropBtn.onclick = () => { removeItem(it); openInventory(); };
-btns.appendChild(dropBtn);
-row.appendChild(btns);
-list.appendChild(row);
+const dropBtn = document.createElement('button'); dropBtn.className = 'act-btn warn'; dropBtn.textContent = '✕';
+dropBtn.onclick = () => { removeItem(it); openInventory(); }; btns.appendChild(dropBtn);
+row.appendChild(btns); list.appendChild(row);
 });
 }
 openModal('invModal');
 }
 function equipItem(invIdx) {
-const it = state.inventory[invIdx];
-if (!it) return;
-if (it.id === 'gasmask') {
-if (state.equippedMask) state.inventory.push(state.equippedMask);
-state.equippedMask = it;
-} else if (it.id === 'gloves') {
-if (state.equippedGloves && !state.equippedGloves.infinite) state.inventory.push(state.equippedGloves);
-state.equippedGloves = it;
+const it = state.inventory[invIdx]; if (!it) return;
+if (it.id === 'gasmask') { if (state.equippedMask) state.inventory.push(state.equippedMask); state.equippedMask = it; }
+else if (it.id === 'gloves') { if (state.equippedGloves && !state.equippedGloves.infinite) state.inventory.push(state.equippedGloves); state.equippedGloves = it; }
+removeItem(it); updateEquipmentVisuals(); triggerHandAnim('equip'); showToast('Экипировка надета');
 }
-removeItem(it, false);
-updateEquipmentVisuals();
-triggerHandAnim('equip');
-showToast('Экипировка надета');
-}
-function removeItem(itemObj, deleteFully = true) {
+function removeItem(itemObj) {
 const idx = state.inventory.indexOf(itemObj);
 if (idx !== -1) state.inventory.splice(idx, 1);
-for (let i = 0; i < 3; i++) {
-if (state.hotbar[i] === itemObj) state.hotbar[i] = null;
+for (let i = 0; i < 3; i++) if (state.hotbar[i] === itemObj) state.hotbar[i] = null;
+updateHotbarUI(); updateHandItem();
 }
-updateHotbarUI();
-updateHandItem();
-}
-// === ДЕЙСТВИЯ В ТРУБЕ, ПОЛЗАНИЕ И НОЧЬ ===
-function triggerHandAnim(type) {
-state.animType = type;
-state.animTimer = 0.55;
-}
+function triggerHandAnim(type) { state.animType = type; state.animTimer = 0.55; }
 function crawlForward() {
 if (!state.started || state.sleeping || state.ended) return;
 if (state.stamina <= 0) { startNightCycle(); return; }
-state.lookingBack = false;
-state.yaw = 0; state.pitch = 0;
+state.lookingBack = false; state.yaw = 0; state.pitch = 0;
 let stepDist = 2.6;
 if (state.equippedGloves) {
 stepDist *= 2;
 if (!state.equippedGloves.infinite) {
 state.equippedGloves.dur -= 1;
-if (state.equippedGloves.dur <= 0) {
-state.equippedGloves = null;
-updateEquipmentVisuals();
-showToast('Диггерские перчатки порвались!');
+if (state.equippedGloves.dur <= 0) { state.equippedGloves = null; updateEquipmentVisuals(); showToast('Перчатки порвались!'); }
 }
 }
-}
-// Запотевание линз при быстром ползании
 const now = performance.now();
-if (state.equippedMask && now - state.lastCrawlTime < 1400) {
-state.fogLevel = Math.min(1, state.fogLevel + 0.35);
-}
+if (state.equippedMask && now - state.lastCrawlTime < 1400) state.fogLevel = Math.min(1, state.fogLevel + 0.35);
 state.lastCrawlTime = now;
-state.posZ -= stepDist;
-state.stamina -= 1;
+state.posZ -= stepDist; state.stamina -= 1;
 if (state.flashlightOn) state.battery = Math.max(0, state.battery - 2);
-playCrawlSound();
-triggerHandAnim('crawl');
-// Проверка утечки газа
+playCrawlSound(); triggerHandAnim('crawl');
 gasZones.forEach(gz => {
 if (!gz.triggered && Math.abs(gz.z - state.posZ) < 1.8) {
 gz.triggered = true;
 if (state.equippedMask) {
-state.equippedMask.dur -= 1;
-showToast('Противогаз защитил от газа (-1 прочн.)');
-if (state.equippedMask.dur <= 0) {
-state.equippedMask = null;
-showToast('Противогаз вышел из строя!');
-}
+state.equippedMask.dur -= 1; showToast('Противогаз защитил от газа (-1 прочн.)');
+if (state.equippedMask.dur <= 0) { state.equippedMask = null; showToast('Противогаз сломался!'); }
 updateEquipmentVisuals();
 } else {
-state.stamina = Math.max(0, state.stamina - 1);
-state.sanity = Math.max(0, state.sanity - 8);
+state.stamina = Math.max(0, state.stamina - 1); state.sanity = Math.max(0, state.sanity - 8);
 showToast('Утечка газа! -1 сила и -8 рассудка!');
 }
 }
 });
-// Проверка выхода из трубы
-if (state.posZ <= state.exitZ) {
-triggerEnding(true);
-return;
-}
-updateContextState();
-updateHUD();
-if (state.stamina <= 0) {
-setTimeout(startNightCycle, 550);
-}
+if (state.posZ <= state.exitZ) { triggerEnding(true); return; }
+updateContextState(); updateHUD();
+if (state.stamina <= 0) setTimeout(startNightCycle, 550);
 }
 function useSelectedItem() {
 if (state.sleeping || state.ended) return;
@@ -796,183 +656,109 @@ const it = state.hotbar[state.selectedSlot];
 if (!it) { showToast('В лапе ничего нет'); return; }
 if (it.id === 'mushroom') {
 if (state.stamina <= 0) { showToast('Нет сил жевать гриб'); return; }
-state.stamina -= 1;
-state.hunger = Math.min(100, state.hunger + 15);
-triggerHandAnim('eat');
-removeItem(it);
-showToast('Съедена поганка: +15 голода, -1 сила');
+state.stamina -= 1; state.hunger = Math.min(100, state.hunger + 15);
+triggerHandAnim('eat'); removeItem(it); showToast('Съедена поганка: +15 голода, -1 сила');
 if (state.stamina <= 0) setTimeout(startNightCycle, 650);
 } else if (it.id === 'bottle_full') {
-state.thirst = Math.min(100, state.thirst + 25);
-it.id = 'bottle_empty';
-playWaterDrip(true);
-triggerHandAnim('drink');
-updateHotbarUI(); updateHandItem();
+state.thirst = Math.min(100, state.thirst + 25); it.id = 'bottle_empty';
+playWaterDrip(true); triggerHandAnim('drink'); updateHotbarUI(); updateHandItem();
 showToast('Выпита вода: +25 жажды');
 } else if (it.id === 'bottle_empty') {
-if (state.nearWaterCrack) fillBottle();
-else showToast('Нужна трещина с капающей водой');
+if (state.nearWaterCrack) fillBottle(); else showToast('Нужна трещина с капающей водой');
 } else if (it.id === 'energy') {
-state.thirst = Math.min(100, state.thirst + 10);
-state.stamina = Math.min(state.maxStamina, state.stamina + 1);
-triggerHandAnim('drink');
-removeItem(it);
-showToast('Энергетик: +10 жажды и +1 сила!');
+state.thirst = Math.min(100, state.thirst + 10); state.stamina = Math.min(state.maxStamina, state.stamina + 1);
+triggerHandAnim('drink'); removeItem(it); showToast('Энергетик: +10 жажды и +1 сила!');
+} else if (it.id === 'glowstick') {
+const pLight = new THREE.PointLight(0xb84dff, 2.6, 12);
+pLight.position.set(0, -0.7, state.posZ - 3.5);
+const stickMesh = createItemMesh('glowstick');
+stickMesh.position.set(0, -0.88, state.posZ - 3.5);
+scene.add(pLight, stickMesh);
+thrownLights.push(pLight, stickMesh);
+state.sanity = Math.min(100, state.sanity + 4);
+triggerHandAnim('equip'); removeItem(it);
+playBeep(720, 0.14, 'sine', 0.12);
+showToast('Фиолетовая палочка брошена вперёд! (+4 рассудка)');
 } else if (it.id === 'battery') {
-state.battery = Math.min(100, state.battery + 50);
-triggerHandAnim('equip');
-removeItem(it);
+state.battery = Math.min(100, state.battery + 50); triggerHandAnim('equip'); removeItem(it);
 showToast('Батарейка заменена: +50% заряда');
 } else if (it.id === 'wrench') {
-openRepairWindow(it);
-return;
+openRepairWindow(it); return;
 } else if (it.id === 'saw') {
-if (state.activeBranch && !state.activeBranch.opened) {
-openBranchGrate(it);
-} else {
-showToast('Пилка нужна для решёток на развилках');
-}
+if (state.activeBranch && !state.activeBranch.opened) openBranchGrate(it);
+else showToast('Пилка нужна для решёток на развилках');
 }
 updateHUD();
 }
 function openRepairWindow(wrenchItem) {
-const list = document.getElementById('repairList');
-list.innerHTML = '';
+const list = document.getElementById('repairList'); list.innerHTML = '';
 const targets = [];
 if (state.equippedMask && state.equippedMask.dur < state.equippedMask.maxDur) targets.push({ label: '😷 Надетый противогаз', obj: state.equippedMask });
 if (state.equippedGloves && !state.equippedGloves.infinite && state.equippedGloves.dur < state.equippedGloves.maxDur) targets.push({ label: '🧤 Надетые перчатки', obj: state.equippedGloves });
-state.inventory.forEach(it => {
-if (it !== wrenchItem && it.dur < it.maxDur) {
-targets.push({ label: ${ITEM_DEFS[it.id].icon} ${ITEM_DEFS[it.id].name}, obj: it });
-}
-});
-if (targets.length === 0) {
-showToast('Нет повреждённых предметов для починки');
-return;
-}
+state.inventory.forEach(it => { if (it !== wrenchItem && it.dur < it.maxDur) targets.push({ label: ${ITEM_DEFS[it.id].icon} ${ITEM_DEFS[it.id].name}, obj: it }); });
+if (targets.length === 0) { showToast('Нет повреждённых предметов'); return; }
 targets.forEach(t => {
-const btn = document.createElement('div');
-btn.className = 'diff-card';
-btn.innerHTML = <h4>${t.label}</h4><p>Прочность: ${t.obj.dur}/${t.obj.maxDur} → Восстановить до максимума</p>;
-btn.onclick = () => {
-t.obj.dur = t.obj.maxDur;
-removeItem(wrenchItem);
-updateEquipmentVisuals();
-updateHotbarUI();
-closeModals();
-triggerHandAnim('equip');
-playBeep(640, 0.15, 'square', 0.1);
-showToast('Предмет полностью отремонтирован!');
-};
+const btn = document.createElement('div'); btn.className = 'diff-card';
+btn.innerHTML = <h4>${t.label}</h4><p>Прочность: ${t.obj.dur}/${t.obj.maxDur} → Восстановить</p>;
+btn.onclick = () => { t.obj.dur = t.obj.maxDur; removeItem(wrenchItem); updateEquipmentVisuals(); updateHotbarUI(); closeModals(); triggerHandAnim('equip'); showToast('Отремонтировано!'); };
 list.appendChild(btn);
 });
 openModal('repairModal');
 }
 function fillBottle() {
 const bottle = state.inventory.find(it => it.id === 'bottle_empty');
-if (!bottle) { showToast('В рюкзаке нет пустой бутылки'); return; }
-bottle.id = 'bottle_full';
-playWaterDrip(true);
-triggerHandAnim('drink');
-updateHotbarUI(); updateHandItem();
-showToast('Бутылка наполнена водой из расщелины!');
+if (!bottle) { showToast('Нет пустой бутылки'); return; }
+bottle.id = 'bottle_full'; playWaterDrip(true); triggerHandAnim('drink'); updateHotbarUI(); updateHandItem();
+showToast('Бутылка наполнена водой!');
 }
 function chooseBranch(dir) {
-if (dir === 'left') {
-state.yaw = 0.45;
-setTimeout(() => { state.yaw = 0; }, 450);
-crawlForward();
-} else if (dir === 'right' && state.activeBranch) {
+if (dir === 'left') { state.yaw = 0.45; setTimeout(() => { state.yaw = 0; }, 450); crawlForward(); }
+else if (dir === 'right' && state.activeBranch) {
 state.yaw = -0.85;
-if (state.activeBranch.opened) {
-collectBranchLoot(state.activeBranch);
-} else {
-const saw = state.inventory.find(it => it.id === 'saw');
-if (saw) openBranchGrate(saw);
-else showToast('Решётка заперта! Нужна пилка в рюкзаке.');
-}
+if (state.activeBranch.opened) collectBranchLoot(state.activeBranch);
+else { const saw = state.inventory.find(it => it.id === 'saw'); if (saw) openBranchGrate(saw); else showToast('Нужна пилка!'); }
 }
 }
 function openBranchGrate(sawItem) {
 if (!state.activeBranch) return;
-state.activeBranch.opened = true;
-state.activeBranch.grate.visible = false;
-sawItem.dur -= 1;
-if (sawItem.dur <= 0) removeItem(sawItem);
-playBeep(320, 0.25, 'sawtooth', 0.15);
-triggerHandAnim('equip');
-collectBranchLoot(state.activeBranch);
-updateContextState();
-updateHotbarUI();
+state.activeBranch.opened = true; state.activeBranch.grate.visible = false;
+sawItem.dur -= 1; if (sawItem.dur <= 0) removeItem(sawItem);
+triggerHandAnim('equip'); collectBranchLoot(state.activeBranch); updateContextState(); updateHotbarUI();
 }
 function collectBranchLoot(branch) {
-if (branch.looted) { showToast('В этом ответвлении уже пусто'); return; }
+if (branch.looted) { showToast('Тут уже пусто'); return; }
 branch.looted = true;
-const rewards = ['energy', 'battery', 'wrench', 'gasmask', 'gloves'];
+const rewards = ['energy', 'battery', 'wrench', 'gasmask', 'gloves', 'glowstick'];
 const rId = rewards[Math.floor(Math.random() * rewards.length)];
-if (addItemToPlayer(rId)) {
-showToast(Найдено за решёткой: ${ITEM_DEFS[rId].name}!);
+if (addItemToPlayer(rId)) showToast(Найдено: ${ITEM_DEFS[rId].name}!);
 }
-}
-// === АВТОМАТИЧЕСКАЯ СМЕНА НОЧИ И ПЛАВНОЕ ЗАКРЫТИЕ ГЛАЗ ===
 function startNightCycle() {
 if (state.sleeping || state.ended) return;
-state.sleeping = true;
-document.body.classList.add('sleeping');
-scene.fog.density = 0.16;
+state.sleeping = true; document.body.classList.add('sleeping'); scene.fog.density = 0.16;
 setTimeout(() => {
-state.day += 1;
-state.stamina = state.maxStamina;
-state.hunger -= 10;
-state.thirst -= 25;
-// Влияние фонарика и противогаза на рассудок ночью
-if (state.flashlightOn && state.battery > 0) {
-state.battery = Math.max(0, state.battery - 15);
-state.sanity = Math.min(100, state.sanity + 3);
-} else if (state.day % 2 === 0) {
-state.sanity -= 5;
-}
+state.day += 1; state.stamina = state.maxStamina; state.hunger -= 10; state.thirst -= 25;
+if (state.flashlightOn && state.battery > 0) { state.battery = Math.max(0, state.battery - 15); state.sanity = Math.min(100, state.sanity + 3); }
+else if (state.day % 2 === 0) state.sanity -= 5;
 if (state.equippedMask) {
 state.equippedMask.dur -= 1;
-if (state.equippedMask.dur <= 0) {
-state.equippedMask = null;
-showToast('Противогаз сломался за ночь!');
-}
+if (state.equippedMask.dur <= 0) { state.equippedMask = null; showToast('Противогаз сломался за ночь!'); }
 updateEquipmentVisuals();
-} else {
-state.sanity -= 10;
-}
-// Приближение монстра
+} else state.sanity -= 10;
 let mStep = 4.2 * state.monsterMult;
 if (state.monsterMult > 1.5 && state.day <= 3) mStep = 4.2;
-state.monsterZ -= mStep;
-playMonsterGroan(0.6);
-// Проверка гибели
+state.monsterZ -= mStep; playMonsterGroan(0.6);
 if (state.hunger <= 0 || state.thirst <= 0 || state.sanity <= 0 || state.monsterZ <= state.posZ + 1.5) {
-document.body.classList.remove('sleeping');
-triggerEnding(false);
-return;
+document.body.classList.remove('sleeping'); triggerEnding(false); return;
 }
 updateHUD();
 }, 1250);
-setTimeout(() => {
-scene.fog.density = 0.085;
-document.body.classList.remove('sleeping');
-state.sleeping = false;
-showToast(День ${state.day}. Существо всё ближе...);
-}, 2500);
+setTimeout(() => { scene.fog.density = 0.085; document.body.classList.remove('sleeping'); state.sleeping = false; showToast(День ${state.day}. Существо ближе...); }, 2500);
 }
 function toggleFlashlight() {
-if (state.battery <= 0) { showToast('Батарея фонарика разряжена!'); return; }
-state.flashlightOn = !state.flashlightOn;
-spotLight.visible = state.flashlightOn;
-playBeep(600, 0.06, 'square', 0.08);
+if (state.battery <= 0) { showToast('Батарея разряжена!'); return; }
+state.flashlightOn = !state.flashlightOn; spotLight.visible = state.flashlightOn;
 }
-function toggleLookBack() {
-state.lookingBack = !state.lookingBack;
-state.yaw = state.lookingBack ? Math.PI : 0;
-if (state.lookingBack) playMonsterGroan(0.5);
-}
+function toggleLookBack() { state.lookingBack = !state.lookingBack; state.yaw = state.lookingBack ? Math.PI : 0; }
 function updateContextState() {
 state.nearWaterCrack = worldObjects.some(o => o.type === 'water_crack' && Math.abs(o.z - state.posZ) < 2.2);
 document.getElementById('btnFillWater').style.display = state.nearWaterCrack ? 'inline-block' : 'none';
@@ -996,39 +782,31 @@ document.getElementById('hudDist').textContent = Math.max(0, Math.round(state.po
 document.getElementById('hudMonster').textContent = Math.max(1, Math.round(state.monsterZ - state.posZ));
 }
 function showToast(msg) {
-const t = document.getElementById('toastMsg');
-t.textContent = msg; t.style.opacity = '1';
-clearTimeout(t._timer);
-t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
+const t = document.getElementById('toastMsg'); t.textContent = msg; t.style.opacity = '1';
+clearTimeout(t._timer); t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
 }
-// === СЕНСОРНОЕ УПРАВЛЕНИЕ ПОВОРОТОМ КАМЕРЫ (СВАЙП ВЛЕВО = ПОВОРОТ ВЛЕВО) ===
 let touchStartX = 0, touchStartY = 0, isDragging = false;
 window.addEventListener('pointerdown', e => {
 if (e.target.closest('button') || e.target.closest('.slot') || e.target.closest('.modal-box')) return;
-isDragging = true;
-touchStartX = e.clientX; touchStartY = e.clientY;
+isDragging = true; touchStartX = e.clientX; touchStartY = e.clientY;
 });
 window.addEventListener('pointermove', e => {
 if (!isDragging || !state.started || state.sleeping) return;
-const dx = e.clientX - touchStartX;
-const dy = e.clientY - touchStartY;
+const dx = e.clientX - touchStartX, dy = e.clientY - touchStartY;
 touchStartX = e.clientX; touchStartY = e.clientY;
-// Свайп влево (dx < 0) увеличивает yaw (поворот камеры влево), свайп вправо (dx > 0) поворачивает вправо
 state.yaw -= dx * 0.0045;
 state.pitch = Math.max(-0.55, Math.min(0.55, state.pitch - dy * 0.004));
 });
 window.addEventListener('pointerup', () => { isDragging = false; });
-// === НАВЕДЕНИЕ НА ПРЕДМЕТЫ В ТРУБЕ (ТОЧНЫЙ МАЛЫЙ ХИТБОКС) ===
-const raycaster = new THREE.Raycaster();
-const centerVec = new THREE.Vector2(0, 0);
 function checkHoverItem() {
 if (!state.started || state.sleeping || state.ended) return;
-raycaster.setFromCamera(centerVec, camera);
-const activeItems = worldObjects.filter(o => o.type === 'item' && !o.collected && Math.abs(o.z - state.posZ) < 4.5);
+const raycaster = new THREE.Raycaster();
+raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
 let found = null;
-for (const obj of activeItems) {
-const distToRay = raycaster.ray.distanceToPoint(obj.mesh.position);
-if (distToRay < 0.16) { found = obj; break; }
+for (const obj of worldObjects) {
+if (obj.type === 'item' && !obj.collected && Math.abs(obj.z - state.posZ) < 4.5) {
+if (raycaster.ray.distanceToPoint(obj.mesh.position) < 0.16) { found = obj; break; }
+}
 }
 state.hoveredObj = found;
 const tip = document.getElementById('hoverTooltip');
@@ -1037,21 +815,16 @@ const def = ITEM_DEFS[found.itemId];
 document.getElementById('hoverIcon').textContent = def.icon;
 document.getElementById('hoverText').textContent = ${def.name}: ${def.short};
 tip.style.display = 'flex';
-} else {
-tip.style.display = 'none';
-}
+} else tip.style.display = 'none';
 }
 function pickupHovered() {
 if (!state.hoveredObj || state.hoveredObj.collected) return;
 if (addItemToPlayer(state.hoveredObj.itemId)) {
-state.hoveredObj.collected = true;
-state.hoveredObj.mesh.visible = false;
+state.hoveredObj.collected = true; state.hoveredObj.mesh.visible = false;
 document.getElementById('hoverTooltip').style.display = 'none';
 triggerHandAnim('equip');
-playBeep(520, 0.09, 'sine', 0.1);
 }
 }
-// === ЛЁГКИЕ АНИМИРОВАННЫЕ КОНЦОВКИ (БЕЗ ЗАВИСАНИЙ) ===
 function triggerEnding(isWin) {
 state.ended = true;
 document.getElementById('hud').style.display = 'none';
@@ -1063,64 +836,48 @@ document.getElementById('endDesc').textContent = isWin
 : 'Полиция оцепила район, а на деревянном столбе появилось объявление с фото пропавшего мопса-диггера.';
 const eCanvas = document.getElementById('endingCanvas');
 eCanvas.width = window.innerWidth; eCanvas.height = window.innerHeight;
-const ctx = eCanvas.getContext('2d');
-let t = 0;
+const ctx = eCanvas.getContext('2d'); let t = 0;
 function drawEnding() {
 if (!state.ended) return;
 t += 0.05;
 const w = eCanvas.width, h = eCanvas.height;
 ctx.clearRect(0, 0, w, h);
 if (isWin) {
-// Небо, дорога, люк трубы, мопс и подъезжающая скорая помощь
 ctx.fillStyle = '#1b3b2b'; ctx.fillRect(0, 0, w, h * 0.6);
 ctx.fillStyle = '#262b28'; ctx.fillRect(0, h * 0.6, w, h * 0.4);
-// Люк трубы
 ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(w * 0.22, h * 0.68, 42, 0, Math.PI * 2); ctx.fill();
-// Мопс рядом с трубой
 ctx.fillStyle = '#d4af7a'; ctx.beginPath(); ctx.arc(w * 0.34, h * 0.67, 22, 0, Math.PI * 2); ctx.fill();
 ctx.fillStyle = '#2b2118'; ctx.beginPath(); ctx.arc(w * 0.35, h * 0.67, 10, 0, Math.PI * 2); ctx.fill();
-// Машина скорой помощи едет к мопсу
 const ambX = Math.max(w * 0.48, w * 1.1 - t * 45);
 ctx.fillStyle = '#f2f7f4'; ctx.fillRect(ambX, h * 0.52, 160, 75);
 ctx.fillStyle = '#e63946'; ctx.fillRect(ambX + 65, h * 0.54, 12, 36); ctx.fillRect(ambX + 53, h * 0.566, 36, 12);
-// Мигалка скорой
 ctx.fillStyle = Math.sin(t * 8) > 0 ? '#3b82f6' : '#ef4444';
 ctx.beginPath(); ctx.arc(ambX + 35, h * 0.51, 10, 0, Math.PI * 2); ctx.fill();
 } else {
-// Ночная улица, полицейские мигалки и столб с объявлением «ПРОПАЛ МОПС»
 ctx.fillStyle = '#070d0a'; ctx.fillRect(0, 0, w, h);
 const flash = Math.sin(t * 7);
 ctx.fillStyle = flash > 0 ? 'rgba(239, 68, 68, 0.25)' : 'rgba(59, 130, 246, 0.25)';
 ctx.fillRect(0, 0, w, h * 0.55);
-// Полицейская машина на фоне
 ctx.fillStyle = '#141c24'; ctx.fillRect(w * 0.12, h * 0.48, 130, 48);
-ctx.fillStyle = flash > 0 ? '#ff2a2a' : '#2a7fff';
-ctx.fillRect(w * 0.16, h * 0.46, 26, 8);
-// Деревянный столб крупным планом
+ctx.fillStyle = flash > 0 ? '#ff2a2a' : '#2a7fff'; ctx.fillRect(w * 0.16, h * 0.46, 26, 8);
 ctx.fillStyle = '#4a321f'; ctx.fillRect(w * 0.55 - 32, h * 0.1, 64, h * 0.8);
-// Бумажное объявление
 ctx.fillStyle = '#ede6d3'; ctx.fillRect(w * 0.55 - 75, h * 0.22, 150, 195);
 ctx.fillStyle = '#b91c1c'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
 ctx.fillText('ПРОПАЛ МОПС!', w * 0.55, h * 0.26);
-// Портрет мопса-диггера на фото
 ctx.fillStyle = '#2d3b32'; ctx.fillRect(w * 0.55 - 45, h * 0.28, 90, 90);
 ctx.fillStyle = '#d4af7a'; ctx.beginPath(); ctx.arc(w * 0.55, h * 0.34, 28, 0, Math.PI * 2); ctx.fill();
 ctx.fillStyle = '#1f1812'; ctx.beginPath(); ctx.arc(w * 0.55, h * 0.345, 13, 0, Math.PI * 2); ctx.fill();
-ctx.fillStyle = '#111'; ctx.font = '11px sans-serif';
-ctx.fillText('Ушёл в трубу за масками', w * 0.55, h * 0.45);
 }
 requestAnimationFrame(drawEnding);
 }
 drawEnding();
 }
-// === ОСНОВНОЙ ЦИКЛ РЕНДЕРА И ОПТИМИЗАЦИИ ===
 let lastWaterTime = 0, lastGlitchTime = 0;
 const clock = new THREE.Clock();
 function animate() {
 requestAnimationFrame(animate);
 const dt = Math.min(clock.getDelta(), 0.05);
 const elapsed = clock.getElapsedTime();
-// Плавное движение камеры и отсечение невидимых сегментов позади игрока
 camera.position.z += (state.posZ - camera.position.z) * 0.18;
 camera.rotation.y += (state.yaw - camera.rotation.y) * 0.18;
 camera.rotation.x += (state.pitch - camera.rotation.x) * 0.18;
@@ -1130,59 +887,35 @@ segments[i].visible = (dz < 8 && dz > -28);
 }
 for (let i = 0; i < worldObjects.length; i++) {
 const o = worldObjects[i];
-if (!o.collected) {
-const dz = o.z - camera.position.z;
-o.mesh.visible = (dz < 6 && dz > -24);
-}
+if (!o.collected) { const dz = o.z - camera.position.z; o.mesh.visible = (dz < 6 && dz > -24); }
 }
 monsterGroup.position.z = state.monsterZ;
-// Редкие тихие капли воды с эхом
-if (state.started && !state.sleeping && elapsed - lastWaterTime > 7.5) {
-lastWaterTime = elapsed;
-playWaterDrip(false);
-}
-// Постепенное отпотевание линз противогаза
-if (state.fogLevel > 0) {
-state.fogLevel = Math.max(0, state.fogLevel - dt * 0.18);
-document.getElementById('fogOverlay').style.opacity = state.fogLevel.toFixed(2);
-}
-// Помехи на экране (усиливаются в меню или при низком рассудке)
+if (state.started && !state.sleeping && elapsed - lastWaterTime > 7.5) { lastWaterTime = elapsed; playWaterDrip(false); }
+if (state.fogLevel > 0) { state.fogLevel = Math.max(0, state.fogLevel - dt * 0.18); document.getElementById('fogOverlay').style.opacity = state.fogLevel.toFixed(2); }
 const glitchChance = !state.started ? 0.09 : (100 - state.sanity) * 0.0012;
 const gBar = document.getElementById('glitchBar');
 if (Math.random() < glitchChance && elapsed - lastGlitchTime > 0.25) {
-lastGlitchTime = elapsed;
-gBar.style.display = 'block';
-gBar.style.top = Math.random() * 90 + '%';
+lastGlitchTime = elapsed; gBar.style.display = 'block'; gBar.style.top = Math.random() * 90 + '%';
 setTimeout(() => { gBar.style.display = 'none'; }, 75);
 }
-// Анимации лап и предметов от первого лица
 if (state.started) {
 const idleBob = Math.sin(elapsed * 2.4) * 0.008;
-leftPaw.position.y = -0.34 + idleBob;
-rightPaw.position.y = -0.34 - idleBob;
+leftPaw.position.y = -0.34 + idleBob; rightPaw.position.y = -0.34 - idleBob;
 rightPaw.rotation.set(0, 0, 0);
 if (state.animTimer > 0) {
 state.animTimer = Math.max(0, state.animTimer - dt);
 const p = Math.sin((1 - state.animTimer / 0.55) * Math.PI);
-if (state.animType === 'crawl') {
-leftPaw.position.z = -0.45 - p * 0.16;
-rightPaw.position.z = -0.45 + p * 0.12;
-} else if (state.animType === 'eat' || state.animType === 'drink') {
-rightPaw.position.y = -0.34 + p * 0.24;
-rightPaw.rotation.x = p * 0.65;
-} else if (state.animType === 'equip') {
-rightPaw.position.y = -0.34 + p * 0.18;
-rightPaw.rotation.z = p * 0.45;
-}
+if (state.animType === 'crawl') { leftPaw.position.z = -0.45 - p * 0.16; rightPaw.position.z = -0.45 + p * 0.12; }
+else if (state.animType === 'eat' || state.animType === 'drink') { rightPaw.position.y = -0.34 + p * 0.24; rightPaw.rotation.x = p * 0.65; }
+else if (state.animType === 'equip') { rightPaw.position.y = -0.34 + p * 0.18; rightPaw.rotation.z = p * 0.45; }
 }
 checkHoverItem();
 }
 renderer.render(scene, camera);
 }
 window.addEventListener('resize', () => {
+if (!camera || !renderer) return;
 camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
 renderer.setSize(window.innerWidth, window.innerHeight);
 });
-buildWorld();
-animate();
