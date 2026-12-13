@@ -1,8 +1,4 @@
-1. Нажми значок редактирования (карандашик ✏️).
-2. Удали весь старый текст из файла и вставь новый код ниже.
-3. Нажми зелёную кнопку Commit changes.
-4. Подожди 40 секунд и обнови свою ссылку https://github.io в Chrome на телефоне — игра сразу заработает, и в меню браузера (⋮) появится кнопка «Добавить на главный экран».
-html
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -13,236 +9,211 @@ html
 <meta name="theme-color" content="#030a05">
 <title>Труба Смерти: Мопс-Диггер 3D</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, sans-serif; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #030a05; color: #d8f5df; touch-action: none; }
-  #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
-  #loadStatus {
-    position: fixed; inset: 0; z-index: 99; background: #030a05; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; color: #85ff9e; font-size: 16px; text-align: center; padding: 20px;
-  }
-  #greenTint {
-    position: fixed; inset: 0; pointer-events: none; z-index: 2;
-    background: radial-gradient(circle at center, rgba(15, 65, 25, 0.12) 35%, rgba(2, 18, 6, 0.78) 100%);
-    transition: background 0.6s ease;
-  }
-  #crtOverlay {
+  #viewCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+  #crt {
     position: fixed; inset: 0; pointer-events: none; z-index: 3;
-    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0px, rgba(0, 0, 0, 0.16) 1px, transparent 1px, transparent 3px);
-    opacity: 0.35;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 1px, transparent 3px);
+    opacity: 0.4;
   }
-  #glitchBar {
-    position: fixed; left: 0; width: 100%; height: 6px; background: rgba(120, 255, 150, 0.14);
-    pointer-events: none; z-index: 4; display: none; mix-blend-mode: screen;
-  }
-  #gasMaskOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
-  #gasMaskOverlay svg { width: 100%; height: 100%; display: block; }
-  #fogOverlay {
+  #gasMask { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
+  #gasMask svg { width: 100%; height: 100%; display: block; }
+  #fogScreen {
     position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0;
-    background: radial-gradient(circle at 32% 50%, rgba(210, 235, 220, 0.75) 0%, rgba(180, 215, 195, 0.35) 35%, transparent 65%),
-                radial-gradient(circle at 68% 50%, rgba(210, 235, 220, 0.75) 0%, rgba(180, 215, 195, 0.35) 35%, transparent 65%);
-    transition: opacity 0.25s linear;
+    background: radial-gradient(circle at 32% 50%, rgba(210,235,220,0.8) 0%, rgba(180,215,195,0.35) 35%, transparent 65%),
+                radial-gradient(circle at 68% 50%, rgba(210,235,220,0.8) 0%, rgba(180,215,195,0.35) 35%, transparent 65%);
   }
-  .eyelid {
-    position: fixed; left: 0; width: 100%; height: 55%; background: #010402;
-    z-index: 40; pointer-events: none; transition: transform 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  .lid {
+    position: fixed; left: 0; width: 100%; height: 55%; background: #010402; z-index: 40;
+    pointer-events: none; transition: transform 1.1s cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
-  #eyelidTop { top: 0; transform: translateY(-105%); box-shadow: 0 25px 45px #010402; }
-  #eyelidBottom { bottom: 0; transform: translateY(105%); box-shadow: 0 -25px 45px #010402; }
-  body.sleeping #eyelidTop { transform: translateY(0%); }
-  body.sleeping #eyelidBottom { transform: translateY(0%); }
-  #mainMenu {
+  #lidT { top: 0; transform: translateY(-105%); }
+  #lidB { bottom: 0; transform: translateY(105%); }
+  body.sleep #lidT, body.sleep #lidB { transform: translateY(0%); }
+
+  #menu {
     position: fixed; inset: 0; z-index: 30; display: flex; align-items: center;
-    background: rgba(3, 14, 6, 0.42); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    background: rgba(3, 14, 6, 0.48); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   }
-  .menu-sidebar { margin-left: 6vw; display: flex; flex-direction: column; gap: 16px; z-index: 2; }
-  .menu-title {
-    font-size: clamp(24px, 4.5vw, 40px); font-weight: 900; letter-spacing: 2px;
-    color: #85ff9e; text-shadow: 0 0 18px rgba(65, 255, 105, 0.55); margin-bottom: 10px; text-transform: uppercase;
-  }
-  .menu-subtitle { font-size: 13px; color: #9cd4ab; margin-top: -10px; margin-bottom: 12px; opacity: 0.85; }
-  .menu-btn {
-    width: 220px; padding: 14px 20px; background: rgba(10, 32, 16, 0.82);
+  .side { margin-left: 6vw; display: flex; flex-direction: column; gap: 14px; }
+  .title { font-size: 30px; font-weight: 900; color: #85ff9e; text-shadow: 0 0 15px #2ecc71; text-transform: uppercase; }
+  .mbtn {
+    width: 210px; padding: 14px 18px; background: rgba(10, 34, 17, 0.88);
     border: 1px solid #3c8c50; border-left: 5px solid #5cff85; border-radius: 8px;
     color: #e4ffea; font-size: 17px; font-weight: 700; text-align: left; cursor: pointer;
-    transition: transform 0.2s, background 0.2s;
   }
-  .menu-btn:hover, .menu-btn:active { transform: scale(1.06) translateX(4px); background: rgba(24, 72, 36, 0.95); }
-  .modal-backdrop {
-    position: fixed; inset: 0; z-index: 50; background: rgba(1, 8, 3, 0.78);
+  .mbtn:active { transform: scale(1.05); background: #1d572c; }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 50; background: rgba(1, 8, 3, 0.82);
     display: none; align-items: center; justify-content: center; padding: 16px;
   }
-  .modal-box {
-    position: relative; width: 100%; max-width: 460px; max-height: 85vh; overflow-y: auto;
-    background: #0a1f10; border: 2px solid #3f9655; border-radius: 14px; padding: 20px;
+  .mbox {
+    position: relative; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto;
+    background: #0a1f10; border: 2px solid #3f9655; border-radius: 14px; padding: 18px;
   }
-  .modal-close {
-    position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%;
-    background: #d92626; border: 2px solid #ff7a7a; color: #fff; font-weight: 900; font-size: 16px;
-    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  .mclose {
+    position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%;
+    background: #d92626; border: 2px solid #ff7a7a; color: #fff; font-weight: 900; font-size: 16px; cursor: pointer;
   }
-  .modal-title { font-size: 20px; font-weight: 800; color: #7dff9b; margin-bottom: 14px; padding-right: 36px; }
-  .setting-row { margin-bottom: 14px; }
-  .setting-row label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; color: #c4ebd0; }
-  .setting-row input[type="range"] { width: 100%; accent-color: #5cff85; }
-  .diff-card {
-    background: rgba(16, 48, 24, 0.85); border: 1px solid #37804a; border-radius: 10px;
-    padding: 11px 14px; margin-bottom: 10px; cursor: pointer;
+  .mtitle { font-size: 19px; font-weight: 800; color: #7dff9b; margin-bottom: 12px; padding-right: 36px; }
+  .dcard {
+    background: rgba(16, 48, 24, 0.9); border: 1px solid #37804a; border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
   }
-  .diff-card h4 { color: #7dff9b; font-size: 15px; margin-bottom: 3px; }
-  .diff-card p { font-size: 12px; color: #b7dec2; }
-  .cat-header {
-    display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; padding-bottom: 4px;
-    border-bottom: 1px solid #2b663a; color: #8affA6; font-weight: 700; font-size: 14px;
-  }
-  .info-item {
-    background: rgba(8, 24, 12, 0.8); border: 1px solid #245731; border-radius: 8px;
-    padding: 8px 10px; margin-bottom: 6px; font-size: 12px;
-  }
-  .info-item strong { color: #e2ffea; display: block; margin-bottom: 2px; }
+  .dcard h4 { color: #7dff9b; font-size: 15px; margin-bottom: 2px; }
+  .dcard p { font-size: 12px; color: #b7dec2; }
+  .cat { margin: 10px 0 5px; border-bottom: 1px solid #2b663a; color: #8affa6; font-weight: 700; font-size: 14px; }
+  .iitem { background: rgba(8, 24, 12, 0.85); border: 1px solid #245731; border-radius: 8px; padding: 7px 10px; margin-bottom: 6px; font-size: 12px; }
+  .srow { margin-bottom: 11px; font-size: 13px; color: #c7ebd1; }
+  .srow input[type=range] { width: 100%; accent-color: #5cff85; margin-top: 4px; }
+  .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; font-size: 12px; }
+
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 15; display: none; }
-  .hud-top-left {
-    position: absolute; top: 10px; left: 10px; background: rgba(5, 18, 9, 0.72);
-    border: 1px solid rgba(72, 168, 96, 0.45); border-radius: 10px; padding: 7px 10px;
-    pointer-events: auto; width: 175px;
+  .tl {
+    position: absolute; top: 10px; left: 10px; background: rgba(5, 18, 9, 0.78);
+    border: 1px solid rgba(72, 168, 96, 0.5); border-radius: 10px; padding: 7px 9px; width: 168px;
   }
-  .stat-line { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 11px; }
-  .stat-line:last-child { margin-bottom: 0; }
-  .stat-icon { width: 14px; text-align: center; }
-  .stat-bar { flex: 1; height: 6px; background: #132b19; border-radius: 3px; overflow: hidden; }
-  .stat-fill { height: 100%; transition: width 0.25s; }
-  .stat-val { width: 24px; text-align: right; font-weight: 700; font-size: 10px; }
-  .hud-top-right {
-    position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
-    pointer-events: auto;
+  .st { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; font-size: 11px; }
+  .st:last-child { margin-bottom: 0; }
+  .sb { flex: 1; height: 6px; background: #132b19; border-radius: 3px; overflow: hidden; }
+  .sf { height: 100%; transition: width 0.2s; }
+  .sv { width: 22px; text-align: right; font-weight: 700; font-size: 10px; }
+
+  .tr { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; pointer-events: auto; }
+  .badge { background: rgba(5, 18, 9, 0.8); border: 1px solid #48a860; border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700; }
+  .ibtn { background: rgba(12, 38, 19, 0.9); border: 1px solid #459c5b; border-radius: 8px; color: #e2ffea; padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+  #aim { position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border: 1.5px solid #8cffa5; border-radius: 50%; }
+  #tip {
+    position: absolute; bottom: 108px; left: 50%; transform: translateX(-50%);
+    background: rgba(5, 20, 9, 0.94); border: 1px solid #52b86b; border-radius: 8px;
+    padding: 4px 10px; display: none; align-items: center; gap: 7px; white-space: nowrap; font-size: 11px; pointer-events: auto;
   }
-  .pill-badge {
-    background: rgba(5, 18, 9, 0.78); border: 1px solid rgba(72, 168, 96, 0.5);
-    border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; color: #c9f7d5;
-  }
-  .mini-btn-row { display: flex; gap: 5px; }
-  .icon-btn {
-    background: rgba(12, 38, 19, 0.85); border: 1px solid #459c5b; border-radius: 8px;
-    color: #e2ffea; padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
-  }
-  #crosshair {
-    position: absolute; top: 50%; left: 50%; width: 8px; height: 8px;
-    margin: -4px 0 0 -4px; border: 1.5px solid rgba(140, 255, 165, 0.65); border-radius: 50%;
-  }
-  #hoverTooltip {
-    position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%);
-    background: rgba(5, 20, 9, 0.92); border: 1px solid #52b86b; border-radius: 8px;
-    padding: 4px 10px; display: none; align-items: center; gap: 7px; white-space: nowrap;
-    font-size: 11px; pointer-events: auto;
-  }
-  #hoverTooltip .take-btn {
-    background: #2f8f46; border: none; border-radius: 5px; color: #fff; padding: 3px 7px;
-    font-size: 11px; font-weight: 700; cursor: pointer;
-  }
-  .hud-bottom {
-    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-    width: calc(100% - 16px); max-width: 520px; display: flex; flex-direction: column; gap: 6px;
-    pointer-events: auto;
-  }
-  .action-row { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
-  .act-btn {
-    background: rgba(16, 52, 26, 0.9); border: 1px solid #52b86b; border-radius: 9px;
-    color: #e8ffed; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
-  }
-  .act-btn.warn { border-color: #d9822b; background: rgba(58, 32, 10, 0.9); }
-  .hotbar-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  #tip button { background: #2f8f46; border: none; border-radius: 5px; color: #fff; padding: 3px 7px; font-size: 11px; font-weight: 700; }
+
+  .bot { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: calc(100% - 16px); max-width: 500px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+  .arow { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+  .abtn { background: rgba(16, 52, 26, 0.92); border: 1px solid #52b86b; border-radius: 9px; color: #e8ffed; padding: 8px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .abtn.warn { border-color: #d9822b; background: rgba(58, 32, 10, 0.92); }
+  .hrow { display: flex; justify-content: center; gap: 6px; }
   .slot {
-    flex: 1; max-width: 125px; height: 46px; background: rgba(7, 24, 12, 0.85);
+    flex: 1; max-width: 125px; height: 46px; background: rgba(7, 24, 12, 0.88);
     border: 1.5px solid #357a47; border-radius: 9px; padding: 4px 6px;
-    display: flex; flex-direction: column; justify-content: center; align-items: center;
-    font-size: 11px; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 11px; cursor: pointer;
   }
-  .slot.active { border-color: #7dff9b; background: rgba(24, 74, 37, 0.92); }
-  .slot-name { font-weight: 700; color: #e2ffea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .slot-sub { font-size: 9px; color: #96cfa5; }
-  #toastMsg {
+  .slot.act { border-color: #7dff9b; background: rgba(24, 74, 37, 0.95); }
+  #toast {
     position: absolute; top: 68px; left: 50%; transform: translateX(-50%);
-    background: rgba(8, 28, 14, 0.92); border: 1px solid #5cff85; border-radius: 8px;
-    padding: 5px 12px; font-size: 12px; color: #d8ffdf; opacity: 0; transition: opacity 0.3s;
-    pointer-events: none; text-align: center; max-width: 85%;
+    background: rgba(8, 28, 14, 0.94); border: 1px solid #5cff85; border-radius: 8px;
+    padding: 5px 12px; font-size: 12px; opacity: 0; transition: opacity 0.25s; pointer-events: none; text-align: center;
   }
-  #endingScreen {
+  #endScreen {
     position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column;
-    align-items: center; justify-content: flex-end; padding: 24px; background: #020804;
+    align-items: center; justify-content: flex-end; padding: 20px; background: #020804;
   }
-  #endingCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .ending-card {
-    position: relative; z-index: 2; background: rgba(6, 20, 10, 0.88); border: 2px solid #4ea864;
-    border-radius: 14px; padding: 16px 20px; text-align: center; max-width: 420px; width: 100%;
-  }
-  .ending-card h2 { font-size: 20px; margin-bottom: 6px; color: #85ff9e; }
-  .ending-card p { font-size: 13px; color: #c7ebd1; margin-bottom: 12px; }
+  #endCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ecard { position: relative; z-index: 2; background: rgba(6, 20, 10, 0.9); border: 2px solid #4ea864; border-radius: 14px; padding: 16px; text-align: center; max-width: 400px; width: 100%; }
 </style>
 </head>
 <body>
 
-<div id="loadStatus">Загрузка 3D-движка трубы...<br><span style="font-size:12px;color:#8ab896;margin-top:6px;">Подождите пару секунд</span></div>
-<canvas id="gameCanvas"></canvas>
-<div id="greenTint"></div>
+<canvas id="viewCanvas"></canvas>
+<div id="crt"></div>
+
+<div id="gasMask">
+  <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
+    <defs>
+      <mask id="cut">
+        <rect width="1000" height="1000" fill="white"/>
+        <path d="M 488 260 C 360 230, 175 290, 175 500 C 175 710, 360 760, 488 730 Z" fill="black"/>
+        <path d="M 512 260 C 640 230, 825 290, 825 500 C 825 710, 640 760, 512 730 Z" fill="black"/>
+      </mask>
+    </defs>
+    <rect width="1000" height="1000" fill="rgba(4,12,7,0.92)" mask="url(#cut)"/>
+    <path d="M 488 260 C 360 230, 175 290, 175 500 C 175 710, 360 760, 488 730 Z" fill="rgba(40,130,65,0.08)" stroke="#09140c" stroke-width="16"/>
+    <path d="M 512 260 C 640 230, 825 290, 825 500 C 825 710, 640 760, 512 730 Z" fill="rgba(40,130,65,0.08)" stroke="#09140c" stroke-width="16"/>
+    <g id="cracks" stroke="rgba(220,255,230,0.4)" stroke-width="2" fill="none" style="display:none;">
+      <polyline points="240,390 290,435 270,485 315,520"/>
+      <polyline points="750,410 705,460 735,510"/>
+    </g>
+  </svg>
+</div>
+<div id="fogScreen"></div>
+<div id="lidT" class="lid"></div>
+<div id="lidB" class="lid"></div>
+
+<div id="menu">
+  <div class="side">
+    <div class="title">Труба Смерти</div>
+    <button class="mbtn" onclick="openM('diffModal')">▶ Играть</button>
+    <button class="mbtn" onclick="openM('setModal')">⚙ Настройки</button>
+    <button class="mbtn" onclick="openM('infoModal')">📖 Информация</button>
+  </div>
+</div>
+
+<div id="diffModal" class="modal">
+  <div class="mbox">
+    <button class="mclose" onclick="closeM()">✕</button>
+    <div class="mtitle">Выбор сложности</div>
+    <div class="dcard" onclick="startRun('super_easy')"><h4>Суперлёгкая</h4><p>10 сил • Бесконечные перчатки • Без газа</p></div>
+    <div class="dcard" onclick="startRun('easy')"><h4>Лёгкая</h4><p>8 сил • Без утечек газа</p></div>
+    <div class="dcard" onclick="startRun('normal')"><h4>Обычная</h4><p>5 сил • Редкие утечки газа</p></div>
+    <div class="dcard" onclick="startRun('hard')"><h4>Сложная</h4><p>4 силы • Газ • После 3-й ночи монстр в 2 раза быстрее</p></div>
+    <div class="dcard" onclick="openM('custModal')"><h4>Пользовательский ⚙</h4><p>Свои настройки сил, монстра, газа и стартовых предметов</p></div>
+  </div>
+</div>
+
+<div id="custModal" class="modal">
+  <div class="mbox">
+    <button class="mclose" onclick="closeM()">✕</button>
+    <div class="mtitle">Пользовательский режим</div>
 Используйте код с осторожностью.
-Труба Смерти
-Хоррор выживание мопса-диггера
-▶ Играть
-⚙ Настройки
-📖 Информация
-
-✕
-Выбор сложности
-
-Суперлёгкая
-10 сил в день • Бесконечные диггерские перчатки • Нет утечек газа
-Лёгкая
-8 сил в день • Нет утечек газа
-Обычная
-5 сил в день • Есть утечки газа • Стандартная скорость существа
-Сложная
-4 силы в день • Есть утечки газа • После 3-й ночи монстр в 2 раза быстрее
-Пользовательский режим ⚙
-Настрой запас сил, появление предметов, утечки газа и скорость монстра
-✕
-Пользовательская игра
-Силы на день:6
-Шанс предметов (%):60
-Скорость монстра:1.0x
- Включить утечки ядовитого газа
- Бесконечные диггерские перчатки на старте
+Силы на день: 6
+Шаг монстра за ночь: 4м
+Частота утечек газа: 10%
+Шанс предметов в трубе: 65%
+Длина трубы до выхода: 120м
+Стартовые предметы:
+ 😷 Противогаз
+ 🧤 Перчатки (∞)
+ 🛠 Пилка
+ 💡 Свет. палочка
+ 💧 Энергетик
+ 🛠 Батарейка
 Начать забег
 
 ✕
 Настройки звука
-Громкость капель и набора воды:50%
-Громкость монстра и нагнетания:75%
+Громкость воды: 50%
+Громкость монстра: 75%
+
 ✕
 Справочник предметов
 🍄 Еда
-Гриб-поганка (5 кг)Растёт сквозь стенки трубы. При поедании восстанавливает +15 голода (тратит 1 силу).
+Гриб-поганка (5 кг): +15 голода (тратит 1 силу).
 💧 Вода
-Бутылка воды (10 кг)Многоразовая. Наполняется в расщелинах с капающей водой; питьё даёт +25 жажды.
-Энергетик (15 кг)Восстанавливает +10 жажды и +1 силу за 1 глоток.
+Бутылка воды (10 кг): наполняется в расщелинах, даёт +25 жажды.
+Энергетик (15 кг): +10 жажды и +1 сила.
 💡 Свет
-Фонарик (встроенный)Освещает путь и даёт +3 рассудка ночью при наличии заряда.
-Светящаяся палочка (1 кг)При использовании бросается вперёд по трубе, освещает путь фиолетовым светом и бережёт рассудок.
+Фонарик: даёт +3 рассудка ночью при наличии заряда.
+Светящаяся палочка (1 кг): при броске освещает трубу фиолетовым светом (+4 рассудка).
 🛠 Расходники
-Пилка / Заточка (1 кг)Позволяет вскрыть запертую ржавую решётку на развилке.
-Гаечный ключ (3 кг)Одноразовый инструмент: полностью чинит выбранный предмет или экипировку.
-Батарейка (2 кг)Восстанавливает +50% заряда батареи фонарика.
+Пилка (1 кг): открывает решётки на развилках.
+Гаечный ключ (3 кг): полностью чинит 1 выбранный предмет.
+Батарейка (2 кг): +50% заряда фонарика.
 😷 Экипировка
-Противогаз (20 кг)Защищает от ядовитого газа и потери -10 рассудка ночью. Запас прочности: 3 ночи.
-Диггерские перчатки (4 кг)Увеличивают длину шага мопса при ползании в 2 раза (прочность: 5 шагов, чинятся ключом).
+Противогаз (20 кг): защита от газа и потери -10 рассудка ночью (3 ночи).
+Диггерские перчатки (4 кг): шаг мопса в 2 раза длиннее (5 шагов).
 
 ✕
 Рюкзак (0 / 50 кг)
-
 Маска: Нет | Перчатки: Нет
 
 
-
 ✕
-🛠 Что починить ключом?
+🛠 Что починить?
 
 
 ⚡5
@@ -250,672 +221,484 @@ html
 💧100
 🧠100
 🔦100
-День 1 • Выход: 120м
-Существо: 18м
 
-🔦 Свет
-👁 Назад
+
+День 1 • Выход: 120м
+Оно: 18м
+
+🔦
+👁
 🎒
 
-🍄
-Гриб (+15 голода)
-Взять
-🐾 Ползти вперёд
+
+
+
+🍄ГрибВзять
+
+
+🐾 Ползти
 ✋ Использовать
 💧 Набрать воду
 ⬅ Влево
 ➡ Вправо (Решётка)
 
 
-ПустоСлот 1
-ПустоСлот 2
-ПустоСлот 3
+Пусто
+Пусто
+Пусто
 
 
-Вы выбрались!
-Мопс-диггер выбрался из трубы смерти, и к нему уже мчится скорая помощь.
-В главное меню
+Победа!
+Мопс выбрался наружу!
+В меню
 
-// Загрузка Three.js с 3 запасных серверов (защита от блокировок)
-(function loadThreeWithFallback() {
-const urls = [
-'unpkg.com',
-'jsdelivr.net',
-'cloudflare.com'
-];
-let idx = 0;
-function tryNext() {
-if (window.THREE) { initGameEngine(); return; }
-if (idx >= urls.length) {
-document.getElementById('loadStatus').innerHTML = 'Не удалось загрузить 3D-движок.
-Проверьте подключение к интернету и обновите страницу.';
-return;
-}
-const s = document.createElement('script');
-s.src = urls[idx++];
-s.onload = () => { if (window.THREE) initGameEngine(); else tryNext(); };
-s.onerror = tryNext;
-document.head.appendChild(s);
-}
-tryNext();
-})();
-let audioCtx = null;
-const audioCfg = { water: 0.5, monster: 0.75 };
-function initAudio() {
-if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-if (audioCtx.state === 'suspended') audioCtx.resume();
-}
-function playBeep(freq, dur, type = 'sine', vol = 0.12) {
-if (!audioCtx) return;
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-osc.connect(gain); gain.connect(audioCtx.destination);
-osc.start(); osc.stop(audioCtx.currentTime + dur);
-}
-function playWaterDrip(isFill = false) {
-if (!audioCtx || audioCfg.water <= 0.01) return;
-const vol = audioCfg.water * (isFill ? 0.25 : 0.08);
-playBeep(isFill ? 520 : 880, isFill ? 0.35 : 0.14, 'sine', vol);
-}
-function playCrawlSound() {
-if (!audioCtx) return;
-playBeep(95, 0.18, 'triangle', 0.14);
-}
-function playMonsterGroan(proximity) {
-if (!audioCtx || audioCfg.monster <= 0.01) return;
-const vol = Math.min(0.35, audioCfg.monster * (0.06 + proximity * 0.25));
-playBeep(52 - proximity * 14, 0.85, 'sawtooth', vol);
-}
-const ITEM_DEFS = {
-mushroom: { name: 'Гриб-поганка', cat: 'Еда', icon: '🍄', weight: 5, short: '+15 голода (-1 сила)', maxDur: 1 },
-bottle_empty: { name: 'Пустая бутылка', cat: 'Вода', icon: '💧', weight: 10, short: 'Наполняется у трещин', maxDur: 1 },
-bottle_full: { name: 'Бутылка воды', cat: 'Вода', icon: '💧', weight: 10, short: '+25 жажды', maxDur: 1 },
-energy: { name: 'Энергетик', cat: 'Вода', icon: '💧', weight: 15, short: '+10 жажды, +1 сила', maxDur: 1 },
-glowstick: { name: 'Светящаяся палочка', cat: 'Свет', icon: '💡', weight: 1, short: 'Бросок: фиолетовый свет', maxDur: 1 },
-saw: { name: 'Пилка', cat: 'Расходники', icon: '🛠', weight: 1, short: 'Вскрывает решётки', maxDur: 2 },
-wrench: { name: 'Гаечный ключ', cat: 'Расходники', icon: '🛠', weight: 3, short: 'Чинит 1 предмет', maxDur: 1 },
-battery: { name: 'Батарейка', cat: 'Расходники', icon: '🛠', weight: 2, short: '+50% заряда фонаря', maxDur: 1 },
-gasmask: { name: 'Противогаз', cat: 'Экипировка', icon: '😷', weight: 20, short: 'Защита от газа (3н)', maxDur: 3 },
-gloves: { name: 'Диггер-перчатки', cat: 'Экипировка', icon: '😷', weight: 4, short: 'Шаг x2 (5 прочности)', maxDur: 5 }
+const DEFS = {
+mushroom: { n: 'Гриб-поганка', ico: '🍄', w: 5, d: '+15 голода (-1 сила)', max: 1, col: '#8aa856' },
+bottle_empty: { n: 'Пустая бутылка', ico: '💧', w: 10, d: 'Наполнить у трещины', max: 1, col: '#7ec8e3' },
+bottle_full: { n: 'Бутылка воды', ico: '💧', w: 10, d: '+25 жажды', max: 1, col: '#2196f3' },
+energy: { n: 'Энергетик', ico: '💧', w: 15, d: '+10 жажды, +1 сила', max: 1, col: '#2ecc71' },
+glowstick: { n: 'Свет. палочка', ico: '💡', w: 1, d: 'Фиолетовый свет (+4 рассудка)', max: 1, col: '#c05cff' },
+saw: { n: 'Пилка', ico: '🛠', w: 1, d: 'Открывает решётку', max: 2, col: '#b0bec5' },
+wrench: { n: 'Гаечный ключ', ico: '🛠', w: 3, d: 'Чинит 1 предмет', max: 1, col: '#90a4ae' },
+battery: { n: 'Батарейка', ico: '🛠', w: 2, d: '+50% заряда фонаря', max: 1, col: '#fdd835' },
+gasmask: { n: 'Противогаз', ico: '😷', w: 20, d: 'Защита от газа (3 ночи)', max: 3, col: '#4e6e58' },
+gloves: { n: 'Перчатки', ico: '😷', w: 4, d: 'Шаг x2 (5 прочности)', max: 5, col: '#8d5524' }
 };
-const state = {
-started: false, ended: false, sleeping: false, lookingBack: false,
-day: 1, stamina: 5, maxStamina: 5, hunger: 100, thirst: 100, sanity: 100, battery: 100,
-flashlightOn: true, fogLevel: 0, lastCrawlTime: 0,
-posZ: 0, exitZ: -120, monsterZ: 18,
-gasEnabled: true, monsterMult: 1.0, lootChance: 0.6,
-inventory: [], hotbar: [null, null, null], selectedSlot: 0,
-equippedMask: null, equippedGloves: null,
-hoveredObj: null, activeBranch: null, nearWaterCrack: false,
-yaw: 0, pitch: 0, animType: null, animTimer: 0
+const G = {
+run: false, end: false, sleep: false, back: false,
+day: 1, st: 5, maxSt: 5, hu: 100, th: 100, sa: 100, ba: 100,
+light: true, fog: 0, lastStep: 0,
+z: 0, exit: 120, mon: -18,
+gasProb: 0.07, monStep: 4.2, hardMode: false, lootP: 0.65,
+inv: [], hb: [null, null, null], sel: 0,
+mask: null, gloves: null,
+yaw: 0, pitch: 0, anim: 0, animType: '',
+items: [], cracks: [], gases: [], branches: [], glows: [], hov: null, curBr: null, nearWater: false
 };
-let scene, camera, renderer, spotLight, pawsGroup, leftPaw, rightPaw, handHolder, monsterGroup;
-const segments = [], worldObjects = [], branchGroups = [], gasZones = [], thrownLights = [];
-function initGameEngine() {
-document.getElementById('loadStatus').style.display = 'none';
-const canvas = document.getElementById('gameCanvas');
-renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
-renderer.setSize(window.innerWidth, window.innerHeight);
-scene = new THREE.Scene();
-scene.background = new THREE.Color(0x030e06);
-scene.fog = new THREE.FogExp2(0x061f0d, 0.085);
-camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 26);
-camera.position.set(0, -0.15, 0);
-scene.add(new THREE.AmbientLight(0x1b4d28, 0.55));
-spotLight = new THREE.SpotLight(0xd8ffe2, 2.2, 22, Math.PI / 4.2, 0.55, 1.2);
-spotLight.position.set(0, 0.05, 0.1);
-spotLight.target.position.set(0, -0.15, -5);
-camera.add(spotLight); camera.add(spotLight.target);
-scene.add(camera);
-pawsGroup = new THREE.Group();
-pawsGroup.visible = false;
-camera.add(pawsGroup);
-const furMat = new THREE.MeshStandardMaterial({ color: 0xc9a679, roughness: 0.9 });
-const gloveMat = new THREE.MeshStandardMaterial({ color: 0x6e4220, roughness: 0.7 });
-function makePaw(xSide) {
-const p = new THREE.Group();
-const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.42, 8), furMat);
-arm.rotation.x = Math.PI / 2.4;
-const gloveCover = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.09, 0.26, 8), gloveMat);
-gloveCover.rotation.x = Math.PI / 2.4; gloveCover.position.set(0, 0.03, -0.08); gloveCover.visible = false;
-p.add(arm, gloveCover); p.position.set(xSide * 0.28, -0.34, -0.45);
-p.userData.glove = gloveCover;
-return p;
+let actx = null, volW = 0.5, volM = 0.75;
+function beep(f, d, t = 'sine', v = 0.1) {
+try {
+if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+if (actx.state === 'suspended') actx.resume();
+const o = actx.createOscillator(), g = actx.createGain();
+o.type = t; o.frequency.value = f; g.gain.value = v;
+g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+} catch (e) {}
 }
-leftPaw = makePaw(-1); rightPaw = makePaw(1);
-pawsGroup.add(leftPaw, rightPaw);
-handHolder = new THREE.Group();
-handHolder.position.set(0.02, 0.06, -0.16);
-rightPaw.add(handHolder);
-monsterGroup = new THREE.Group();
-const mBody = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshStandardMaterial({ color: 0x050a06 }));
-const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
-const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat); eyeL.position.set(-0.18, 0.14, -0.48);
-const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat); eyeR.position.set(0.18, 0.14, -0.48);
-monsterGroup.add(mBody, eyeL, eyeR);
-monsterGroup.position.set(0, -0.1, 18);
-scene.add(monsterGroup);
-buildWorld();
-animate();
+function openM(id) { beep(420, 0.07); closeM(); document.getElementById(id).style.display = 'flex'; }
+function closeM() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
+function startRun(mode) {
+closeM();
+G.gasProb = 0.07; G.monStep = 4.2; G.hardMode = false; G.lootP = 0.65; G.exit = 120;
+let hasMask = true, infG = false, startItems = [];
+if (mode === 'super_easy') { G.maxSt = 10; G.gasProb = 0; infG = true; }
+else if (mode === 'easy') { G.maxSt = 8; G.gasProb = 0; }
+else if (mode === 'normal') { G.maxSt = 5; }
+else if (mode === 'hard') { G.maxSt = 4; G.hardMode = true; }
+initWorld({ hasMask, infG, startItems });
 }
-function createPipeTexture() {
-const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-const ctx = c.getContext('2d');
-ctx.fillStyle = '#1f2921'; ctx.fillRect(0, 0, 256, 256);
-for (let i = 0; i < 500; i++) {
-ctx.fillStyle = Math.random() > 0.5 ? 'rgba(65,42,24,0.22)' : 'rgba(12,24,15,0.25)';
-ctx.fillRect(Math.random() * 256, Math.random() * 256, 8, 5);
+function startCustom() {
+closeM();
+G.maxSt = +document.getElementById('cs').value;
+G.monStep = +document.getElementById('cm').value;
+G.gasProb = +document.getElementById('cg').value / 100;
+G.lootP = +document.getElementById('cl').value / 100;
+G.exit = +document.getElementById('cd').value;
+G.hardMode = false;
+const startItems = [];
+if (document.getElementById('stSaw').checked) startItems.push('saw');
+if (document.getElementById('stGlow').checked) startItems.push('glowstick');
+if (document.getElementById('stEnergy').checked) startItems.push('energy');
+if (document.getElementById('stBat').checked) startItems.push('battery');
+initWorld({
+hasMask: document.getElementById('stMask').checked,
+infG: document.getElementById('stGloves').checked,
+startItems
+});
 }
-const tex = new THREE.CanvasTexture(c);
-tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 2);
-return tex;
-}
-function createItemMesh(id) {
-const g = new THREE.Group();
-if (id === 'mushroom') {
-const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0xd9d2c5 }));
-stem.position.y = 0.12;
-const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x7a8f52 }));
-cap.position.y = 0.21; g.add(stem, cap);
-} else if (id === 'glowstick') {
-const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8), new THREE.MeshBasicMaterial({ color: 0xc05cff }));
-stick.rotation.z = Math.PI / 2; stick.position.y = 0.04; g.add(stick);
-} else if (id === 'bottle_empty' || id === 'bottle_full') {
-const body = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.28, 10), new THREE.MeshStandardMaterial({ color: id === 'bottle_full' ? 0x3da5d9 : 0xa8d8ea, transparent: true, opacity: 0.65 }));
-body.rotation.z = Math.PI / 2; body.position.y = 0.08; g.add(body);
-} else if (id === 'energy') {
-const can = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.22, 10), new THREE.MeshStandardMaterial({ color: 0x2ecc71 }));
-can.rotation.z = Math.PI / 2; can.position.y = 0.07; g.add(can);
-} else if (id === 'saw' || id === 'wrench') {
-const metal = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.06), new THREE.MeshStandardMaterial({ color: 0x95a5a6 }));
-metal.position.y = 0.03; g.add(metal);
-} else if (id === 'battery') {
-const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8), new THREE.MeshStandardMaterial({ color: 0xf1c40f }));
-bat.rotation.z = Math.PI / 2; bat.position.y = 0.05; g.add(bat);
-} else if (id === 'gasmask') {
-const mask = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2c3e32 }));
-mask.position.y = 0.14; g.add(mask);
-} else {
-const glove = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.14), new THREE.MeshStandardMaterial({ color: 0x8e5b32 }));
-glove.position.y = 0.04; g.add(glove);
-}
-return g;
-}
-function buildWorld() {
-segments.forEach(s => scene.remove(s)); segments.length = 0;
-worldObjects.forEach(o => scene.remove(o.mesh)); worldObjects.length = 0;
-branchGroups.forEach(b => scene.remove(b.group)); branchGroups.length = 0;
-gasZones.forEach(g => scene.remove(g.mesh)); gasZones.length = 0;
-thrownLights.forEach(l => scene.remove(l)); thrownLights.length = 0;
-const pipeMat = new THREE.MeshStandardMaterial({ map: createPipeTexture(), roughness: 0.88, side: THREE.BackSide });
-const pipeGeo = new THREE.CylinderGeometry(1.15, 1.15, 4, 14, 1, true);
-pipeGeo.rotateX(Math.PI / 2);
-const totalLen = Math.abs(state.exitZ) + 24;
-for (let z = 20; z >= -totalLen; z -= 4) {
-const seg = new THREE.Mesh(pipeGeo, pipeMat); seg.position.z = z;
-scene.add(seg); segments.push(seg);
-if (z < -6 && z > state.exitZ + 6) {
-if (Math.random() < 0.16) {
-const crack = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.7), new THREE.MeshBasicMaterial({ color: 0x2980b9, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
-crack.position.set(0.95, 0.2, z); crack.rotation.y = -Math.PI / 2;
-scene.add(crack); worldObjects.push({ type: 'water_crack', z, mesh: crack });
-}
-if (state.gasEnabled && Math.random() < 0.07) {
-const gasMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3.2, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x99cc22, transparent: true, opacity: 0.24, side: THREE.DoubleSide }));
-gasMesh.rotation.x = Math.PI / 2; gasMesh.position.z = z;
-scene.add(gasMesh); gasZones.push({ z, mesh: gasMesh, triggered: false });
-}
-if (Math.abs(z) % 28 === 0) {
-const bGroup = new THREE.Group(); bGroup.position.set(0, 0, z);
-const sideTunnel = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 2.6, 12, 1, true), pipeMat);
-sideTunnel.rotation.z = Math.PI / 2; sideTunnel.position.set(1.5, -0.1, 0);
-bGroup.add(sideTunnel);
-const grateGroup = new THREE.Group(); grateGroup.position.set(1.35, -0.1, 0);
-const barMat = new THREE.MeshStandardMaterial({ color: 0x5c3824 });
-for (let b = -0.55; b <= 0.55; b += 0.22) {
-const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 6), barMat);
-bar.position.z = b; grateGroup.add(bar);
-}
-bGroup.add(grateGroup); scene.add(bGroup);
-branchGroups.push({ z, group: bGroup, grate: grateGroup, opened: false, looted: false });
-}
-if (Math.random() < state.lootChance) {
+function initWorld(cfg) {
+G.run = true; G.end = false; G.sleep = false; G.back = false;
+G.day = 1; G.st = G.maxSt; G.hu = 100; G.th = 100; G.sa = 100; G.ba = 100;
+G.z = 0; G.mon = -18; G.yaw = 0; G.pitch = 0;
+G.inv = []; G.hb = [null, null, null]; G.sel = 0;
+G.mask = cfg.hasMask ? { id: 'gasmask', dur: 3, max: 3 } : null;
+G.gloves = cfg.infG ? { id: 'gloves', dur: 999, max: 999, inf: true } : null;
+G.items = []; G.cracks = []; G.gases = []; G.branches = []; G.glows = [];
+(cfg.startItems || []).forEach(id => giveItem(id));
 const pool = ['mushroom', 'mushroom', 'bottle_empty', 'energy', 'glowstick', 'saw', 'wrench', 'battery', 'gasmask', 'gloves'];
+for (let d = 6; d < G.exit - 4; d += 4) {
+if (Math.random() < 0.16) G.cracks.push({ z: d });
+if (G.gasProb > 0 && Math.random() < G.gasProb) G.gases.push({ z: d, hit: false });
+if (d % 28 === 0) G.branches.push({ z: d, open: false, looted: false });
+if (Math.random() < G.lootP) {
 const id = pool[Math.floor(Math.random() * pool.length)];
-const mesh = createItemMesh(id);
-const angle = id === 'mushroom' ? (Math.random() > 0.5 ? 0.55 : -0.55) : (Math.random() - 0.5) * 0.7;
-mesh.position.set(Math.sin(angle) * 0.72, -0.82 + Math.abs(Math.sin(angle)) * 0.25, z - (Math.random() * 1.8));
-if (id === 'mushroom') mesh.rotation.z = -angle * 0.8;
-scene.add(mesh); worldObjects.push({ type: 'item', itemId: id, z: mesh.position.z, mesh, collected: false });
+G.items.push({ id, z: d + Math.random() * 2, x: (Math.random() - 0.5) * 0.9, got: false });
 }
 }
-}
-}
-function openModal(id) { initAudio(); playBeep(440, 0.08); closeModals(); document.getElementById(id).style.display = 'flex'; }
-function closeModals() { document.querySelectorAll('.modal-backdrop').forEach(m => m.style.display = 'none'); }
-function openDifficultyModal() { openModal('difficultyModal'); }
-function startGame(mode) {
-initAudio(); closeModals();
-state.gasEnabled = true; state.monsterMult = 1.0; state.lootChance = 0.6;
-let infGloves = false;
-if (mode === 'super_easy') { state.maxStamina = 10; state.gasEnabled = false; infGloves = true; }
-else if (mode === 'easy') { state.maxStamina = 8; state.gasEnabled = false; }
-else if (mode === 'normal') { state.maxStamina = 5; }
-else if (mode === 'hard') { state.maxStamina = 4; state.monsterMult = 2.0; }
-beginRun(infGloves);
-}
-function startCustomGame() {
-initAudio(); closeModals();
-state.maxStamina = parseInt(document.getElementById('cStamina').value, 10);
-state.lootChance = parseInt(document.getElementById('cLoot').value, 10) / 100;
-state.monsterMult = parseFloat(document.getElementById('cMonster').value);
-state.gasEnabled = document.getElementById('cGas').checked;
-beginRun(document.getElementById('cInfGloves').checked);
-}
-function beginRun(infGloves) {
-state.started = true; state.ended = false; state.sleeping = false; state.lookingBack = false;
-state.day = 1; state.stamina = state.maxStamina; state.hunger = 100; state.thirst = 100; state.sanity = 100; state.battery = 100;
-state.posZ = 0; state.exitZ = -120; state.monsterZ = 18;
-state.inventory = []; state.hotbar = [null, null, null]; state.selectedSlot = 0;
-state.equippedMask = { id: 'gasmask', dur: 3, maxDur: 3 };
-state.equippedGloves = infGloves ? { id: 'gloves', dur: 999, maxDur: 999, infinite: true } : null;
-document.getElementById('mainMenu').style.display = 'none';
+document.getElementById('menu').style.display = 'none';
 document.getElementById('hud').style.display = 'block';
-pawsGroup.visible = true;
-buildWorld(); updateEquipmentVisuals(); updateHandItem(); updateHUD();
+syncEquip(); syncHB(); syncHUD();
 }
-function getTotalWeight() {
+function weight() {
 let w = 0;
-state.inventory.forEach(it => w += ITEM_DEFS[it.id].weight);
-if (state.equippedMask) w += ITEM_DEFS.gasmask.weight;
-if (state.equippedGloves && !state.equippedGloves.infinite) w += ITEM_DEFS.gloves.weight;
+G.inv.forEach(i => w += DEFS[i.id].w);
+if (G.mask) w += 20;
+if (G.gloves && !G.gloves.inf) w += 4;
 return w;
 }
-function addItemToPlayer(id) {
-const def = ITEM_DEFS[id];
-if (getTotalWeight() + def.weight > 50) { showToast('Рюкзак переполнен (макс. 50 кг)!'); return false; }
-const obj = { id, dur: def.maxDur, maxDur: def.maxDur };
-state.inventory.push(obj);
-const freeSlot = state.hotbar.findIndex(s => s === null);
-if (freeSlot !== -1) state.hotbar[freeSlot] = obj;
-updateHotbarUI(); updateHandItem();
-return true;
+function giveItem(id) {
+if (weight() + DEFS[id].w > 50) { toast('Рюкзак полон (макс. 50 кг)!'); return false; }
+const it = { id, dur: DEFS[id].max, max: DEFS[id].max };
+G.inv.push(it);
+const f = G.hb.findIndex(x => x === null);
+if (f !== -1) G.hb[f] = it;
+syncHB(); return true;
 }
-function selectSlot(idx) {
-state.selectedSlot = idx;
-for (let i = 0; i < 3; i++) document.getElementById('slot' + i).classList.toggle('active', i === idx);
-updateHandItem();
+function selSlot(i) {
+G.sel = i;
+for (let k = 0; k < 3; k++) document.getElementById('s' + k).classList.toggle('act', k === i);
 }
-function updateHotbarUI() {
+function syncHB() {
 for (let i = 0; i < 3; i++) {
-const it = state.hotbar[i];
-const el = document.getElementById('slot' + i);
-if (it) {
-const def = ITEM_DEFS[it.id];
-el.innerHTML = <div class="slot-name">${def.icon} ${def.name}</div><div class="slot-sub">${def.weight}кг • ${it.dur}/${it.maxDur}</div>;
-} else {
-el.innerHTML = <div class="slot-name">Пусто</div><div class="slot-sub">Слот ${i + 1}</div>;
+const it = G.hb[i], el = document.getElementById('s' + i);
+el.innerHTML = it ? <b>${DEFS[it.id].ico} ${DEFS[it.id].n}</b><span style="font-size:9px">${DEFS[it.id].w}кг • ${it.dur}/${it.max}</span> : Пусто<span style="font-size:9px">Слот ${i + 1}</span>;
 }
 }
+function syncEquip() {
+document.getElementById('gasMask').style.display = G.mask ? 'block' : 'none';
+document.getElementById('cracks').style.display = (G.mask && G.mask.dur <= 1) ? 'block' : 'none';
 }
-function updateHandItem() {
-while (handHolder.children.length) handHolder.remove(handHolder.children[0]);
-const it = state.hotbar[state.selectedSlot];
-if (it) { const mesh = createItemMesh(it.id); mesh.scale.set(0.65, 0.65, 0.65); handHolder.add(mesh); }
-}
-function updateEquipmentVisuals() {
-document.getElementById('gasMaskOverlay').style.display = state.equippedMask ? 'block' : 'none';
-document.getElementById('maskCracks').style.display = (state.equippedMask && state.equippedMask.dur <= 1) ? 'block' : 'none';
-leftPaw.userData.glove.visible = !!state.equippedGloves;
-rightPaw.userData.glove.visible = !!state.equippedGloves;
-}
-function openInventory() {
-document.getElementById('invWeight').textContent = getTotalWeight();
-document.getElementById('eqMaskText').textContent = state.equippedMask ? Надета (${state.equippedMask.dur}/3н) : 'Снята';
-document.getElementById('eqGlovesText').textContent = state.equippedGloves ? (state.equippedGloves.infinite ? 'Надеты (∞)' : Надеты (${state.equippedGloves.dur}/5)) : 'Сняты';
-const list = document.getElementById('invList'); list.innerHTML = '';
-if (state.inventory.length === 0) {
-list.innerHTML = 'В рюкзаке пока пусто.';
-} else {
-state.inventory.forEach((it, idx) => {
-const def = ITEM_DEFS[it.id];
-const row = document.createElement('div'); row.className = 'info-item';
-row.style.display = 'flex'; row.style.justifyContent = 'space-between'; row.style.alignItems = 'center';
-row.innerHTML = <div><strong>${def.icon} ${def.name} (${def.weight}кг)</strong><span>${def.short} • Прочн: ${it.dur}/${it.maxDur}</span></div>;
-const btns = document.createElement('div'); btns.style.display = 'flex'; btns.style.gap = '5px';
+function openInv() {
+document.getElementById('wVal').textContent = weight();
+document.getElementById('eqM').textContent = G.mask ? Надета (${G.mask.dur}/3н) : 'Нет';
+document.getElementById('eqG').textContent = G.gloves ? (G.gloves.inf ? 'Надеты (∞)' : Надеты (${G.gloves.dur}/5)) : 'Нет';
+const box = document.getElementById('invList'); box.innerHTML = '';
+if (!G.inv.length) box.innerHTML = 'Пусто';
+G.inv.forEach(it => {
+const d = DEFS[it.id], row = document.createElement('div');
+row.className = 'iitem'; row.style.display = 'flex'; row.style.justifyContent = 'space-between'; row.style.alignItems = 'center';
+row.innerHTML = <div><b>${d.ico} ${d.n} (${d.w}кг)</b><br>${d.d} [${it.dur}/${it.max}]</div>;
+const b = document.createElement('button'); b.className = 'abtn';
 if (it.id === 'gasmask' || it.id === 'gloves') {
-const eqBtn = document.createElement('button'); eqBtn.className = 'act-btn'; eqBtn.textContent = 'Надеть';
-eqBtn.onclick = () => { equipItem(idx); openInventory(); }; btns.appendChild(eqBtn);
+b.textContent = 'Надеть';
+b.onclick = () => {
+if (it.id === 'gasmask') { if (G.mask) G.inv.push(G.mask); G.mask = it; }
+else { if (G.gloves && !G.gloves.inf) G.inv.push(G.gloves); G.gloves = it; }
+delItem(it); syncEquip(); openInv();
+};
 } else {
-const hbBtn = document.createElement('button'); hbBtn.className = 'act-btn'; hbBtn.textContent = 'В слот';
-hbBtn.onclick = () => { state.hotbar[state.selectedSlot] = it; updateHotbarUI(); updateHandItem(); showToast('Взято в лапу'); };
-btns.appendChild(hbBtn);
+b.textContent = 'В слот';
+b.onclick = () => { G.hb[G.sel] = it; syncHB(); toast('Взято в лапу'); };
 }
-const dropBtn = document.createElement('button'); dropBtn.className = 'act-btn warn'; dropBtn.textContent = '✕';
-dropBtn.onclick = () => { removeItem(it); openInventory(); }; btns.appendChild(dropBtn);
-row.appendChild(btns); list.appendChild(row);
+row.appendChild(b); box.appendChild(row);
 });
+openM('invModal');
 }
-openModal('invModal');
+function delItem(it) {
+const i = G.inv.indexOf(it); if (i !== -1) G.inv.splice(i, 1);
+for (let k = 0; k < 3; k++) if (G.hb[k] === it) G.hb[k] = null;
+syncHB();
 }
-function equipItem(invIdx) {
-const it = state.inventory[invIdx]; if (!it) return;
-if (it.id === 'gasmask') { if (state.equippedMask) state.inventory.push(state.equippedMask); state.equippedMask = it; }
-else if (it.id === 'gloves') { if (state.equippedGloves && !state.equippedGloves.infinite) state.inventory.push(state.equippedGloves); state.equippedGloves = it; }
-removeItem(it); updateEquipmentVisuals(); triggerHandAnim('equip'); showToast('Экипировка надета');
-}
-function removeItem(itemObj) {
-const idx = state.inventory.indexOf(itemObj);
-if (idx !== -1) state.inventory.splice(idx, 1);
-for (let i = 0; i < 3; i++) if (state.hotbar[i] === itemObj) state.hotbar[i] = null;
-updateHotbarUI(); updateHandItem();
-}
-function triggerHandAnim(type) { state.animType = type; state.animTimer = 0.55; }
-function crawlForward() {
-if (!state.started || state.sleeping || state.ended) return;
-if (state.stamina <= 0) { startNightCycle(); return; }
-state.lookingBack = false; state.yaw = 0; state.pitch = 0;
-let stepDist = 2.6;
-if (state.equippedGloves) {
-stepDist *= 2;
-if (!state.equippedGloves.infinite) {
-state.equippedGloves.dur -= 1;
-if (state.equippedGloves.dur <= 0) { state.equippedGloves = null; updateEquipmentVisuals(); showToast('Перчатки порвались!'); }
-}
+function crawl() {
+if (!G.run || G.sleep || G.end) return;
+if (G.st <= 0) { nextNight(); return; }
+G.back = false; G.yaw = 0;
+let step = 3;
+if (G.gloves) {
+step = 6;
+if (!G.gloves.inf && --G.gloves.dur <= 0) { G.gloves = null; toast('Перчатки порвались!'); }
 }
 const now = performance.now();
-if (state.equippedMask && now - state.lastCrawlTime < 1400) state.fogLevel = Math.min(1, state.fogLevel + 0.35);
-state.lastCrawlTime = now;
-state.posZ -= stepDist; state.stamina -= 1;
-if (state.flashlightOn) state.battery = Math.max(0, state.battery - 2);
-playCrawlSound(); triggerHandAnim('crawl');
-gasZones.forEach(gz => {
-if (!gz.triggered && Math.abs(gz.z - state.posZ) < 1.8) {
-gz.triggered = true;
-if (state.equippedMask) {
-state.equippedMask.dur -= 1; showToast('Противогаз защитил от газа (-1 прочн.)');
-if (state.equippedMask.dur <= 0) { state.equippedMask = null; showToast('Противогаз сломался!'); }
-updateEquipmentVisuals();
+if (G.mask && now - G.lastStep < 1400) G.fog = Math.min(1, G.fog + 0.35);
+G.lastStep = now;
+G.z += step; G.st -= 1;
+if (G.light) G.ba = Math.max(0, G.ba - 2);
+G.anim = 1; G.animType = 'crawl';
+beep(90, 0.16, 'triangle', 0.12);
+G.gases.forEach(g => {
+if (!g.hit && Math.abs(g.z - G.z) < 2.2) {
+g.hit = true;
+if (G.mask) {
+if (--G.mask.dur <= 0) { G.mask = null; toast('Противогаз сломался от газа!'); }
+else toast('Противогаз защитил от газа (-1 прочн.)');
+syncEquip();
 } else {
-state.stamina = Math.max(0, state.stamina - 1); state.sanity = Math.max(0, state.sanity - 8);
-showToast('Утечка газа! -1 сила и -8 рассудка!');
+G.st = Math.max(0, G.st - 1); G.sa = Math.max(0, G.sa - 8);
+toast('Утечка газа! -1 сила и -8 рассудка!');
 }
 }
 });
-if (state.posZ <= state.exitZ) { triggerEnding(true); return; }
-updateContextState(); updateHUD();
-if (state.stamina <= 0) setTimeout(startNightCycle, 550);
+if (G.z >= G.exit) { finishGame(true); return; }
+checkCtx(); syncHUD();
+if (G.st <= 0) setTimeout(nextNight, 500);
 }
-function useSelectedItem() {
-if (state.sleeping || state.ended) return;
-const it = state.hotbar[state.selectedSlot];
-if (!it) { showToast('В лапе ничего нет'); return; }
+function useHand() {
+const it = G.hb[G.sel];
+if (!it) { toast('В лапе пусто'); return; }
 if (it.id === 'mushroom') {
-if (state.stamina <= 0) { showToast('Нет сил жевать гриб'); return; }
-state.stamina -= 1; state.hunger = Math.min(100, state.hunger + 15);
-triggerHandAnim('eat'); removeItem(it); showToast('Съедена поганка: +15 голода, -1 сила');
-if (state.stamina <= 0) setTimeout(startNightCycle, 650);
+if (G.st <= 0) { toast('Нет сил'); return; }
+G.st -= 1; G.hu = Math.min(100, G.hu + 15); G.anim = 1; G.animType = 'use';
+delItem(it); toast('+15 голода, -1 сила');
+if (G.st <= 0) setTimeout(nextNight, 500);
 } else if (it.id === 'bottle_full') {
-state.thirst = Math.min(100, state.thirst + 25); it.id = 'bottle_empty';
-playWaterDrip(true); triggerHandAnim('drink'); updateHotbarUI(); updateHandItem();
-showToast('Выпита вода: +25 жажды');
+G.th = Math.min(100, G.th + 25); it.id = 'bottle_empty'; G.anim = 1; G.animType = 'use';
+beep(540, 0.25, 'sine', volW * 0.25); syncHB(); toast('+25 жажды');
 } else if (it.id === 'bottle_empty') {
-if (state.nearWaterCrack) fillBottle(); else showToast('Нужна трещина с капающей водой');
+if (G.nearWater) fillWater(); else toast('Нужна трещина с водой');
 } else if (it.id === 'energy') {
-state.thirst = Math.min(100, state.thirst + 10); state.stamina = Math.min(state.maxStamina, state.stamina + 1);
-triggerHandAnim('drink'); removeItem(it); showToast('Энергетик: +10 жажды и +1 сила!');
+G.th = Math.min(100, G.th + 10); G.st = Math.min(G.maxSt, G.st + 1); G.anim = 1; G.animType = 'use';
+delItem(it); toast('+10 жажды, +1 сила!');
 } else if (it.id === 'glowstick') {
-const pLight = new THREE.PointLight(0xb84dff, 2.6, 12);
-pLight.position.set(0, -0.7, state.posZ - 3.5);
-const stickMesh = createItemMesh('glowstick');
-stickMesh.position.set(0, -0.88, state.posZ - 3.5);
-scene.add(pLight, stickMesh);
-thrownLights.push(pLight, stickMesh);
-state.sanity = Math.min(100, state.sanity + 4);
-triggerHandAnim('equip'); removeItem(it);
-playBeep(720, 0.14, 'sine', 0.12);
-showToast('Фиолетовая палочка брошена вперёд! (+4 рассудка)');
+G.glows.push({ z: G.z + 4 }); G.sa = Math.min(100, G.sa + 4); G.anim = 1; G.animType = 'use';
+delItem(it); beep(720, 0.14); toast('Фиолетовая палочка освещает трубу! (+4 рассудка)');
 } else if (it.id === 'battery') {
-state.battery = Math.min(100, state.battery + 50); triggerHandAnim('equip'); removeItem(it);
-showToast('Батарейка заменена: +50% заряда');
+G.ba = Math.min(100, G.ba + 50); G.anim = 1; G.animType = 'use';
+delItem(it); toast('+50% заряда фонарика');
 } else if (it.id === 'wrench') {
-openRepairWindow(it); return;
+const list = document.getElementById('repList'); list.innerHTML = '';
+const arr = [];
+if (G.mask && G.mask.dur < 3) arr.push({ n: '😷 Надетый противогаз', o: G.mask });
+if (G.gloves && !G.gloves.inf && G.gloves.dur < 5) arr.push({ n: '🧤 Надетые перчатки', o: G.gloves });
+G.inv.forEach(x => { if (x !== it && x.dur < x.max) arr.push({ n: ${DEFS[x.id].ico} ${DEFS[x.id].n}, o: x }); });
+if (!arr.length) { toast('Нечего чинить'); return; }
+arr.forEach(t => {
+const b = document.createElement('div'); b.className = 'dcard';
+b.innerHTML = <h4>${t.n}</h4><p>${t.o.dur}/${t.o.max} → Полная починка</p>;
+b.onclick = () => { t.o.dur = t.o.max; delItem(it); syncEquip(); syncHB(); closeM(); toast('Починено!'); };
+list.appendChild(b);
+});
+openM('repModal'); return;
 } else if (it.id === 'saw') {
-if (state.activeBranch && !state.activeBranch.opened) openBranchGrate(it);
-else showToast('Пилка нужна для решёток на развилках');
+if (G.curBr && !G.curBr.open) openGrate(it); else toast('Нужна решётка на развилке');
 }
-updateHUD();
+syncHUD();
 }
-function openRepairWindow(wrenchItem) {
-const list = document.getElementById('repairList'); list.innerHTML = '';
-const targets = [];
-if (state.equippedMask && state.equippedMask.dur < state.equippedMask.maxDur) targets.push({ label: '😷 Надетый противогаз', obj: state.equippedMask });
-if (state.equippedGloves && !state.equippedGloves.infinite && state.equippedGloves.dur < state.equippedGloves.maxDur) targets.push({ label: '🧤 Надетые перчатки', obj: state.equippedGloves });
-state.inventory.forEach(it => { if (it !== wrenchItem && it.dur < it.maxDur) targets.push({ label: ${ITEM_DEFS[it.id].icon} ${ITEM_DEFS[it.id].name}, obj: it }); });
-if (targets.length === 0) { showToast('Нет повреждённых предметов'); return; }
-targets.forEach(t => {
-const btn = document.createElement('div'); btn.className = 'diff-card';
-btn.innerHTML = <h4>${t.label}</h4><p>Прочность: ${t.obj.dur}/${t.obj.maxDur} → Восстановить</p>;
-btn.onclick = () => { t.obj.dur = t.obj.maxDur; removeItem(wrenchItem); updateEquipmentVisuals(); updateHotbarUI(); closeModals(); triggerHandAnim('equip'); showToast('Отремонтировано!'); };
-list.appendChild(btn);
-});
-openModal('repairModal');
+function fillWater() {
+const b = G.inv.find(x => x.id === 'bottle_empty');
+if (!b) { toast('Нет пустой бутылки'); return; }
+b.id = 'bottle_full'; beep(540, 0.25, 'sine', volW * 0.25); syncHB(); toast('Бутылка наполнена!');
 }
-function fillBottle() {
-const bottle = state.inventory.find(it => it.id === 'bottle_empty');
-if (!bottle) { showToast('Нет пустой бутылки'); return; }
-bottle.id = 'bottle_full'; playWaterDrip(true); triggerHandAnim('drink'); updateHotbarUI(); updateHandItem();
-showToast('Бутылка наполнена водой!');
-}
-function chooseBranch(dir) {
-if (dir === 'left') { state.yaw = 0.45; setTimeout(() => { state.yaw = 0; }, 450); crawlForward(); }
-else if (dir === 'right' && state.activeBranch) {
-state.yaw = -0.85;
-if (state.activeBranch.opened) collectBranchLoot(state.activeBranch);
-else { const saw = state.inventory.find(it => it.id === 'saw'); if (saw) openBranchGrate(saw); else showToast('Нужна пилка!'); }
+function goBranch(side) {
+if (side === 'L') { G.yaw = -0.35; setTimeout(() => G.yaw = 0, 350); crawl(); }
+else if (G.curBr) {
+G.yaw = 0.55;
+if (G.curBr.open) lootBranch(G.curBr);
+else {
+const saw = G.inv.find(x => x.id === 'saw');
+if (saw) openGrate(saw); else toast('Решётка закрыта! Нужна пилка.');
 }
 }
-function openBranchGrate(sawItem) {
-if (!state.activeBranch) return;
-state.activeBranch.opened = true; state.activeBranch.grate.visible = false;
-sawItem.dur -= 1; if (sawItem.dur <= 0) removeItem(sawItem);
-triggerHandAnim('equip'); collectBranchLoot(state.activeBranch); updateContextState(); updateHotbarUI();
 }
-function collectBranchLoot(branch) {
-if (branch.looted) { showToast('Тут уже пусто'); return; }
-branch.looted = true;
-const rewards = ['energy', 'battery', 'wrench', 'gasmask', 'gloves', 'glowstick'];
-const rId = rewards[Math.floor(Math.random() * rewards.length)];
-if (addItemToPlayer(rId)) showToast(Найдено: ${ITEM_DEFS[rId].name}!);
+function openGrate(saw) {
+G.curBr.open = true;
+if (--saw.dur <= 0) delItem(saw);
+beep(300, 0.2, 'sawtooth', 0.14); syncHB(); lootBranch(G.curBr); checkCtx();
 }
-function startNightCycle() {
-if (state.sleeping || state.ended) return;
-state.sleeping = true; document.body.classList.add('sleeping'); scene.fog.density = 0.16;
+function lootBranch(br) {
+if (br.looted) { toast('Тут пусто'); return; }
+br.looted = true;
+const r = ['energy', 'battery', 'wrench', 'gasmask', 'gloves', 'glowstick'][Math.floor(Math.random() * 6)];
+if (giveItem(r)) toast('Найдено: ' + DEFS[r].n);
+}
+function nextNight() {
+if (G.sleep || G.end) return;
+G.sleep = true; document.body.classList.add('sleep');
 setTimeout(() => {
-state.day += 1; state.stamina = state.maxStamina; state.hunger -= 10; state.thirst -= 25;
-if (state.flashlightOn && state.battery > 0) { state.battery = Math.max(0, state.battery - 15); state.sanity = Math.min(100, state.sanity + 3); }
-else if (state.day % 2 === 0) state.sanity -= 5;
-if (state.equippedMask) {
-state.equippedMask.dur -= 1;
-if (state.equippedMask.dur <= 0) { state.equippedMask = null; showToast('Противогаз сломался за ночь!'); }
-updateEquipmentVisuals();
-} else state.sanity -= 10;
-let mStep = 4.2 * state.monsterMult;
-if (state.monsterMult > 1.5 && state.day <= 3) mStep = 4.2;
-state.monsterZ -= mStep; playMonsterGroan(0.6);
-if (state.hunger <= 0 || state.thirst <= 0 || state.sanity <= 0 || state.monsterZ <= state.posZ + 1.5) {
-document.body.classList.remove('sleeping'); triggerEnding(false); return;
+G.day += 1; G.st = G.maxSt; G.hu -= 10; G.th -= 25;
+if (G.light && G.ba > 0) { G.ba = Math.max(0, G.ba - 15); G.sa = Math.min(100, G.sa + 3); }
+else if (G.day % 2 === 0) G.sa -= 5;
+if (G.mask) {
+if (--G.mask.dur <= 0) { G.mask = null; toast('Противогаз сломался за ночь!'); }
+syncEquip();
+} else G.sa -= 10;
+let ms = G.monStep;
+if (G.hardMode && G.day > 3) ms *= 2;
+G.mon += ms;
+beep(55, 0.7, 'sawtooth', volM * 0.25);
+if (G.hu <= 0 || G.th <= 0 || G.sa <= 0 || G.mon >= G.z - 1.5) {
+document.body.classList.remove('sleep'); finishGame(false); return;
 }
-updateHUD();
-}, 1250);
-setTimeout(() => { scene.fog.density = 0.085; document.body.classList.remove('sleeping'); state.sleeping = false; showToast(День ${state.day}. Существо ближе...); }, 2500);
+syncHUD();
+}, 1150);
+setTimeout(() => { document.body.classList.remove('sleep'); G.sleep = false; toast(День ${G.day}); }, 2300);
 }
-function toggleFlashlight() {
-if (state.battery <= 0) { showToast('Батарея разряжена!'); return; }
-state.flashlightOn = !state.flashlightOn; spotLight.visible = state.flashlightOn;
+function toggleLight() { if (G.ba <= 0) { toast('Разряжен!'); return; } G.light = !G.light; }
+function toggleBack() { G.back = !G.back; G.yaw = 0; }
+function checkCtx() {
+G.nearWater = G.cracks.some(c => Math.abs(c.z - G.z) < 2.5);
+document.getElementById('btnWater').style.display = G.nearWater ? 'inline-block' : 'none';
+G.curBr = G.branches.find(b => Math.abs(b.z - G.z) < 2.8) || null;
+document.getElementById('btnBrL').style.display = G.curBr ? 'inline-block' : 'none';
+document.getElementById('btnBrR').style.display = G.curBr ? 'inline-block' : 'none';
 }
-function toggleLookBack() { state.lookingBack = !state.lookingBack; state.yaw = state.lookingBack ? Math.PI : 0; }
-function updateContextState() {
-state.nearWaterCrack = worldObjects.some(o => o.type === 'water_crack' && Math.abs(o.z - state.posZ) < 2.2);
-document.getElementById('btnFillWater').style.display = state.nearWaterCrack ? 'inline-block' : 'none';
-state.activeBranch = branchGroups.find(b => Math.abs(b.z - state.posZ) < 2.4) || null;
-document.getElementById('btnLeftBranch').style.display = state.activeBranch ? 'inline-block' : 'none';
-document.getElementById('btnRightBranch').style.display = state.activeBranch ? 'inline-block' : 'none';
+function syncHUD() {
+document.getElementById('bSt').style.width = (G.st / G.maxSt * 100) + '%'; document.getElementById('vSt').textContent = G.st;
+document.getElementById('bHu').style.width = Math.max(0, G.hu) + '%'; document.getElementById('vHu').textContent = Math.max(0, G.hu);
+document.getElementById('bTh').style.width = Math.max(0, G.th) + '%'; document.getElementById('vTh').textContent = Math.max(0, G.th);
+document.getElementById('bSa').style.width = Math.max(0, G.sa) + '%'; document.getElementById('vSa').textContent = Math.max(0, G.sa);
+document.getElementById('bBa').style.width = Math.max(0, G.ba) + '%'; document.getElementById('vBa').textContent = Math.max(0, G.ba);
+document.getElementById('hDay').textContent = G.day;
+document.getElementById('hDist').textContent = Math.max(0, Math.round(G.exit - G.z));
+document.getElementById('hMon').textContent = Math.max(1, Math.round(G.z - G.mon));
 }
-function updateHUD() {
-document.getElementById('barStamina').style.width = ${Math.max(0, (state.stamina / state.maxStamina) * 100)}%;
-document.getElementById('valStamina').textContent = state.stamina;
-document.getElementById('barHunger').style.width = ${Math.max(0, state.hunger)}%;
-document.getElementById('valHunger').textContent = Math.max(0, state.hunger);
-document.getElementById('barThirst').style.width = ${Math.max(0, state.thirst)}%;
-document.getElementById('valThirst').textContent = Math.max(0, state.thirst);
-document.getElementById('barSanity').style.width = ${Math.max(0, state.sanity)}%;
-document.getElementById('valSanity').textContent = Math.max(0, state.sanity);
-document.getElementById('barBattery').style.width = ${Math.max(0, state.battery)}%;
-document.getElementById('valBattery').textContent = Math.max(0, state.battery);
-document.getElementById('hudDay').textContent = state.day;
-document.getElementById('hudDist').textContent = Math.max(0, Math.round(state.posZ - state.exitZ));
-document.getElementById('hudMonster').textContent = Math.max(1, Math.round(state.monsterZ - state.posZ));
+function toast(m) {
+const el = document.getElementById('toast'); el.textContent = m; el.style.opacity = 1;
+clearTimeout(el._t); el._t = setTimeout(() => el.style.opacity = 0, 2200);
 }
-function showToast(msg) {
-const t = document.getElementById('toastMsg'); t.textContent = msg; t.style.opacity = '1';
-clearTimeout(t._timer); t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
-}
-let touchStartX = 0, touchStartY = 0, isDragging = false;
-window.addEventListener('pointerdown', e => {
-if (e.target.closest('button') || e.target.closest('.slot') || e.target.closest('.modal-box')) return;
-isDragging = true; touchStartX = e.clientX; touchStartY = e.clientY;
-});
+let tx = 0, ty = 0, drag = false;
+window.addEventListener('pointerdown', e => { if (!e.target.closest('button,.slot,.mbox')) { drag = true; tx = e.clientX; ty = e.clientY; } });
 window.addEventListener('pointermove', e => {
-if (!isDragging || !state.started || state.sleeping) return;
-const dx = e.clientX - touchStartX, dy = e.clientY - touchStartY;
-touchStartX = e.clientX; touchStartY = e.clientY;
-state.yaw -= dx * 0.0045;
-state.pitch = Math.max(-0.55, Math.min(0.55, state.pitch - dy * 0.004));
+if (!drag || !G.run || G.sleep) return;
+G.yaw = Math.max(-0.7, Math.min(0.7, G.yaw + (e.clientX - tx) * 0.003));
+G.pitch = Math.max(-0.5, Math.min(0.5, G.pitch + (e.clientY - ty) * 0.003));
+tx = e.clientX; ty = e.clientY;
 });
-window.addEventListener('pointerup', () => { isDragging = false; });
-function checkHoverItem() {
-if (!state.started || state.sleeping || state.ended) return;
-const raycaster = new THREE.Raycaster();
-raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+window.addEventListener('pointerup', () => drag = false);
+function takeHover() {
+if (G.hov && !G.hov.got && giveItem(G.hov.id)) {
+G.hov.got = true; document.getElementById('tip').style.display = 'none';
+}
+}
+function finishGame(win) {
+G.end = true;
+document.getElementById('hud').style.display = 'none';
+document.getElementById('gasMask').style.display = 'none';
+document.getElementById('endScreen').style.display = 'flex';
+document.getElementById('eTit').textContent = win ? 'Спасение! Мопс выбрался!' : 'Мопс пропал в трубе...';
+document.getElementById('eTxt').textContent = win ? 'Вы вылезли из трубы, и к вам уже мчится скорая помощь!' : 'На столбе появилось объявление с фото пропавшего мопса-диггера.';
+const c = document.getElementById('endCanvas'), ctx = c.getContext('2d');
+c.width = window.innerWidth; c.height = window.innerHeight;
+let t = 0;
+(function loop() {
+if (!G.end) return;
+t += 0.05; const w = c.width, h = c.height;
+ctx.clearRect(0, 0, w, h);
+if (win) {
+ctx.fillStyle = '#1b3b2b'; ctx.fillRect(0, 0, w, h * 0.6);
+ctx.fillStyle = '#262b28'; ctx.fillRect(0, h * 0.6, w, h * 0.4);
+ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(w * 0.22, h * 0.68, 38, 0, 7); ctx.fill();
+ctx.fillStyle = '#d4af7a'; ctx.beginPath(); ctx.arc(w * 0.34, h * 0.67, 20, 0, 7); ctx.fill();
+const ax = Math.max(w * 0.46, w * 1.1 - t * 45);
+ctx.fillStyle = '#f2f7f4'; ctx.fillRect(ax, h * 0.52, 150, 70);
+ctx.fillStyle = '#e63946'; ctx.fillRect(ax + 62, h * 0.54, 10, 32); ctx.fillRect(ax + 51, h * 0.565, 32, 10);
+ctx.fillStyle = Math.sin(t * 8) > 0 ? '#3b82f6' : '#ef4444'; ctx.beginPath(); ctx.arc(ax + 32, h * 0.51, 9, 0, 7); ctx.fill();
+} else {
+ctx.fillStyle = '#070d0a'; ctx.fillRect(0, 0, w, h);
+const fl = Math.sin(t * 7);
+ctx.fillStyle = fl > 0 ? 'rgba(239,68,68,0.25)' : 'rgba(59,130,246,0.25)'; ctx.fillRect(0, 0, w, h * 0.55);
+ctx.fillStyle = '#141c24'; ctx.fillRect(w * 0.12, h * 0.48, 120, 44);
+ctx.fillStyle = fl > 0 ? '#ff2a2a' : '#2a7fff'; ctx.fillRect(w * 0.16, h * 0.46, 24, 7);
+ctx.fillStyle = '#4a321f'; ctx.fillRect(w * 0.55 - 30, h * 0.1, 60, h * 0.8);
+ctx.fillStyle = '#ede6d3'; ctx.fillRect(w * 0.55 - 72, h * 0.22, 144, 185);
+ctx.fillStyle = '#b91c1c'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+ctx.fillText('ПРОПАЛ МОПС!', w * 0.55, h * 0.26);
+ctx.fillStyle = '#2d3b32'; ctx.fillRect(w * 0.55 - 42, h * 0.28, 84, 84);
+ctx.fillStyle = '#d4af7a'; ctx.beginPath(); ctx.arc(w * 0.55, h * 0.34, 26, 0, 7); ctx.fill();
+ctx.fillStyle = '#1f1812'; ctx.beginPath(); ctx.arc(w * 0.55, h * 0.345, 12, 0, 7); ctx.fill();
+}
+requestAnimationFrame(loop);
+})();
+}
+const vc = document.getElementById('viewCanvas'), vctx = vc.getContext('2d');
+const dust = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, s: 0.2 + Math.random() * 0.5 }));
+let lastDrip = 0;
+function renderFrame(ts) {
+requestAnimationFrame(renderFrame);
+if (vc.width !== window.innerWidth || vc.height !== window.innerHeight) { vc.width = window.innerWidth; vc.height = window.innerHeight; }
+const w = vc.width, h = vc.height;
+const cx = w * 0.5 - G.yaw * w * 0.45, cy = h * 0.5 - G.pitch * h * 0.4;
+vctx.fillStyle = '#030d05'; vctx.fillRect(0, 0, w, h);
+const hasPurple = G.glows.some(gl => Math.abs(gl.z - G.z) < 10);
+const lightBoost = G.run ? (G.light && G.ba > 0 ? 1 : 0.25) : 0.7;
+for (let i = 14; i >= 1; i--) {
+const dist = i * 1.4 - (G.z % 1.4);
+const rad = Math.min(w, h) * 1.35 / Math.max(0.4, dist * 0.55);
+const shade = Math.max(0, (1 - i / 15) * lightBoost);
+vctx.strokeStyle = hasPurple ? rgba(170, 80, 255, ${shade * 0.85}) : rgba(45, 120, 62, ${shade * 0.85});
+vctx.lineWidth = Math.max(2, 18 / i);
+vctx.beginPath(); vctx.arc(cx, cy, rad, 0, Math.PI * 2); vctx.stroke();
+vctx.fillStyle = hasPurple ? rgba(28, 12, 46, ${shade * 0.28}) : rgba(12, 38, 18, ${shade * 0.28});
+vctx.beginPath(); vctx.arc(cx, cy, rad, 0, Math.PI * 2); vctx.fill();
+}
+if (G.run && G.back) {
+const md = Math.max(1.5, G.z - G.mon);
+const mr = Math.min(w, h) * 0.65 / md;
+vctx.fillStyle = '#020503'; vctx.beginPath(); vctx.arc(cx, cy, mr, 0, 7); vctx.fill();
+vctx.fillStyle = '#ff2222';
+vctx.beginPath(); vctx.arc(cx - mr * 0.3, cy - mr * 0.15, mr * 0.12, 0, 7); vctx.fill();
+vctx.beginPath(); vctx.arc(cx + mr * 0.3, cy - mr * 0.15, mr * 0.12, 0, 7); vctx.fill();
+} else if (G.run) {
+G.branches.forEach(b => {
+const dz = b.z - G.z;
+if (dz > 0.5 && dz < 14) {
+const sc = 1 / (dz * 0.55);
+const bx = cx + Math.min(w, h) * 0.7 * sc, by = cy;
+vctx.fillStyle = '#07140a'; vctx.beginPath(); vctx.arc(bx, by, 90 * sc, 0, 7); vctx.fill();
+if (!b.open) {
+vctx.strokeStyle = '#7a492a'; vctx.lineWidth = Math.max(2, 6 * sc);
+for (let k = -2; k <= 2; k++) {
+vctx.beginPath(); vctx.moveTo(bx + k * 18 * sc, by - 75 * sc); vctx.lineTo(bx + k * 18 * sc, by + 75 * sc); vctx.stroke();
+}
+}
+}
+});
+G.gases.forEach(g => {
+const dz = g.z - G.z;
+if (dz > 0.2 && dz < 12) {
+const sc = 1 / (dz * 0.55);
+vctx.fillStyle = 'rgba(170, 220, 40, 0.22)';
+vctx.beginPath(); vctx.arc(cx, cy, 240 * sc, 0, 7); vctx.fill();
+}
+});
 let found = null;
-for (const obj of worldObjects) {
-if (obj.type === 'item' && !obj.collected && Math.abs(obj.z - state.posZ) < 4.5) {
-if (raycaster.ray.distanceToPoint(obj.mesh.position) < 0.16) { found = obj; break; }
+G.items.forEach(it => {
+if (it.got) return;
+const dz = it.z - G.z;
+if (dz > 0.6 && dz < 12) {
+const sc = 1 / (dz * 0.55);
+const ix = cx + it.x * 220 * sc, iy = cy + 210 * sc;
+vctx.fillStyle = DEFS[it.id].col;
+vctx.beginPath(); vctx.arc(ix, iy, 22 * sc, 0, 7); vctx.fill();
+if (dz < 4.5 && Math.hypot(ix - w * 0.5, iy - h * 0.5) < 38) found = it;
 }
-}
-state.hoveredObj = found;
-const tip = document.getElementById('hoverTooltip');
+});
+G.hov = found;
+const tip = document.getElementById('tip');
 if (found) {
-const def = ITEM_DEFS[found.itemId];
-document.getElementById('hoverIcon').textContent = def.icon;
-document.getElementById('hoverText').textContent = ${def.name}: ${def.short};
+document.getElementById('tipIco').textContent = DEFS[found.id].ico;
+document.getElementById('tipTxt').textContent = ${DEFS[found.id].n}: ${DEFS[found.id].d};
 tip.style.display = 'flex';
 } else tip.style.display = 'none';
 }
-function pickupHovered() {
-if (!state.hoveredObj || state.hoveredObj.collected) return;
-if (addItemToPlayer(state.hoveredObj.itemId)) {
-state.hoveredObj.collected = true; state.hoveredObj.mesh.visible = false;
-document.getElementById('hoverTooltip').style.display = 'none';
-triggerHandAnim('equip');
-}
-}
-function triggerEnding(isWin) {
-state.ended = true;
-document.getElementById('hud').style.display = 'none';
-document.getElementById('gasMaskOverlay').style.display = 'none';
-document.getElementById('endingScreen').style.display = 'flex';
-document.getElementById('endTitle').textContent = isWin ? 'Спасение! Мопс выбрался!' : 'Мопс пропал в трубе...';
-document.getElementById('endDesc').textContent = isWin
-? 'Вы вылезли наружу на свежий воздух, и к люку уже мчится скорая помощь с мигалками!'
-: 'Полиция оцепила район, а на деревянном столбе появилось объявление с фото пропавшего мопса-диггера.';
-const eCanvas = document.getElementById('endingCanvas');
-eCanvas.width = window.innerWidth; eCanvas.height = window.innerHeight;
-const ctx = eCanvas.getContext('2d'); let t = 0;
-function drawEnding() {
-if (!state.ended) return;
-t += 0.05;
-const w = eCanvas.width, h = eCanvas.height;
-ctx.clearRect(0, 0, w, h);
-if (isWin) {
-ctx.fillStyle = '#1b3b2b'; ctx.fillRect(0, 0, w, h * 0.6);
-ctx.fillStyle = '#262b28'; ctx.fillRect(0, h * 0.6, w, h * 0.4);
-ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(w * 0.22, h * 0.68, 42, 0, Math.PI * 2); ctx.fill();
-ctx.fillStyle = '#d4af7a'; ctx.beginPath(); ctx.arc(w * 0.34, h * 0.67, 22, 0, Math.PI * 2); ctx.fill();
-ctx.fillStyle = '#2b2118'; ctx.beginPath(); ctx.arc(w * 0.35, h * 0.67, 10, 0, Math.PI * 2); ctx.fill();
-const ambX = Math.max(w * 0.48, w * 1.1 - t * 45);
-ctx.fillStyle = '#f2f7f4'; ctx.fillRect(ambX, h * 0.52, 160, 75);
-ctx.fillStyle = '#e63946'; ctx.fillRect(ambX + 65, h * 0.54, 12, 36); ctx.fillRect(ambX + 53, h * 0.566, 36, 12);
-ctx.fillStyle = Math.sin(t * 8) > 0 ? '#3b82f6' : '#ef4444';
-ctx.beginPath(); ctx.arc(ambX + 35, h * 0.51, 10, 0, Math.PI * 2); ctx.fill();
-} else {
-ctx.fillStyle = '#070d0a'; ctx.fillRect(0, 0, w, h);
-const flash = Math.sin(t * 7);
-ctx.fillStyle = flash > 0 ? 'rgba(239, 68, 68, 0.25)' : 'rgba(59, 130, 246, 0.25)';
-ctx.fillRect(0, 0, w, h * 0.55);
-ctx.fillStyle = '#141c24'; ctx.fillRect(w * 0.12, h * 0.48, 130, 48);
-ctx.fillStyle = flash > 0 ? '#ff2a2a' : '#2a7fff'; ctx.fillRect(w * 0.16, h * 0.46, 26, 8);
-ctx.fillStyle = '#4a321f'; ctx.fillRect(w * 0.55 - 32, h * 0.1, 64, h * 0.8);
-ctx.fillStyle = '#ede6d3'; ctx.fillRect(w * 0.55 - 75, h * 0.22, 150, 195);
-ctx.fillStyle = '#b91c1c'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-ctx.fillText('ПРОПАЛ МОПС!', w * 0.55, h * 0.26);
-ctx.fillStyle = '#2d3b32'; ctx.fillRect(w * 0.55 - 45, h * 0.28, 90, 90);
-ctx.fillStyle = '#d4af7a'; ctx.beginPath(); ctx.arc(w * 0.55, h * 0.34, 28, 0, Math.PI * 2); ctx.fill();
-ctx.fillStyle = '#1f1812'; ctx.beginPath(); ctx.arc(w * 0.55, h * 0.345, 13, 0, Math.PI * 2); ctx.fill();
-}
-requestAnimationFrame(drawEnding);
-}
-drawEnding();
-}
-let lastWaterTime = 0, lastGlitchTime = 0;
-const clock = new THREE.Clock();
-function animate() {
-requestAnimationFrame(animate);
-const dt = Math.min(clock.getDelta(), 0.05);
-const elapsed = clock.getElapsedTime();
-camera.position.z += (state.posZ - camera.position.z) * 0.18;
-camera.rotation.y += (state.yaw - camera.rotation.y) * 0.18;
-camera.rotation.x += (state.pitch - camera.rotation.x) * 0.18;
-for (let i = 0; i < segments.length; i++) {
-const dz = segments[i].position.z - camera.position.z;
-segments[i].visible = (dz < 8 && dz > -28);
-}
-for (let i = 0; i < worldObjects.length; i++) {
-const o = worldObjects[i];
-if (!o.collected) { const dz = o.z - camera.position.z; o.mesh.visible = (dz < 6 && dz > -24); }
-}
-monsterGroup.position.z = state.monsterZ;
-if (state.started && !state.sleeping && elapsed - lastWaterTime > 7.5) { lastWaterTime = elapsed; playWaterDrip(false); }
-if (state.fogLevel > 0) { state.fogLevel = Math.max(0, state.fogLevel - dt * 0.18); document.getElementById('fogOverlay').style.opacity = state.fogLevel.toFixed(2); }
-const glitchChance = !state.started ? 0.09 : (100 - state.sanity) * 0.0012;
-const gBar = document.getElementById('glitchBar');
-if (Math.random() < glitchChance && elapsed - lastGlitchTime > 0.25) {
-lastGlitchTime = elapsed; gBar.style.display = 'block'; gBar.style.top = Math.random() * 90 + '%';
-setTimeout(() => { gBar.style.display = 'none'; }, 75);
-}
-if (state.started) {
-const idleBob = Math.sin(elapsed * 2.4) * 0.008;
-leftPaw.position.y = -0.34 + idleBob; rightPaw.position.y = -0.34 - idleBob;
-rightPaw.rotation.set(0, 0, 0);
-if (state.animTimer > 0) {
-state.animTimer = Math.max(0, state.animTimer - dt);
-const p = Math.sin((1 - state.animTimer / 0.55) * Math.PI);
-if (state.animType === 'crawl') { leftPaw.position.z = -0.45 - p * 0.16; rightPaw.position.z = -0.45 + p * 0.12; }
-else if (state.animType === 'eat' || state.animType === 'drink') { rightPaw.position.y = -0.34 + p * 0.24; rightPaw.rotation.x = p * 0.65; }
-else if (state.animType === 'equip') { rightPaw.position.y = -0.34 + p * 0.18; rightPaw.rotation.z = p * 0.45; }
-}
-checkHoverItem();
-}
-renderer.render(scene, camera);
-}
-window.addEventListener('resize', () => {
-if (!camera || !renderer) return;
-camera.aspect = window.innerWidth / window.innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(window.innerWidth, window.innerHeight);
+vctx.fillStyle = 'rgba(140, 240, 160, 0.35)';
+dust.forEach(p => {
+p.y -= p.s * 0.002; if (p.y < 0) p.y = 1;
+vctx.fillRect(p.x * w, p.y * h, p.r, p.r);
 });
+if (Math.random() < (!G.run ? 0.14 : (100 - G.sa) * 0.002)) {
+vctx.fillStyle = 'rgba(120, 255, 150, 0.12)';
+vctx.fillRect(0, Math.random() * h, w, 5);
+}
+if (G.run && !G.end) {
+if (G.anim > 0) G.anim = Math.max(0, G.anim - 0.04);
+const bob = Math.sin(ts * 0.004) * 5 + (G.anim > 0 ? Math.sin(G.anim * Math.PI) * -28 : 0);
+vctx.fillStyle = G.gloves ? '#6e4220' : '#c9a679';
+vctx.beginPath(); vctx.roundRect(w * 0.16, h - 95 + bob, 68, 120, 24); vctx.fill();
+vctx.beginPath(); vctx.roundRect(w * 0.84 - 68, h - 95 - bob, 68, 120, 24); vctx.fill();
+const hand = G.hb[G.sel];
+if (hand) {
+vctx.fillStyle = DEFS[hand.id].col;
+vctx.beginPath(); vctx.arc(w * 0.84 - 34, h - 105 - bob, 18, 0, 7); vctx.fill();
+}
+}
+if (G.fog > 0) {
+G.fog = Math.max(0, G.fog - 0.003);
+document.getElementById('fogScreen').style.opacity = G.fog.toFixed(2);
+}
+if (G.run && !G.sleep && ts - lastDrip > 7500) {
+lastDrip = ts;
+if (volW > 0.01) beep(850, 0.12, 'sine', volW * 0.08);
+}
+}
+requestAnimationFrame(renderFrame);
