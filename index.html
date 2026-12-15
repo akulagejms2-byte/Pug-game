@@ -9,19 +9,22 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, sans-serif; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #030a05; color: #d8f5df; touch-action: none; }
-  #viewCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
-  #crt { position: fixed; inset: 0; pointer-events: none; z-index: 3; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 1px, transparent 3px); opacity: 0.4; }
+  #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+  #greenTint { position: fixed; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(circle at center, rgba(15,65,25,0.12) 35%, rgba(2,18,6,0.78) 100%); }
+  #crt { position: fixed; inset: 0; pointer-events: none; z-index: 3; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.16) 0px, rgba(0,0,0,0.16) 1px, transparent 1px, transparent 3px); opacity: 0.35; }
+  #glitchBar { position: fixed; left: 0; width: 100%; height: 6px; background: rgba(120,255,150,0.16); pointer-events: none; z-index: 4; display: none; }
   #gasMask { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
   #gasMask svg { width: 100%; height: 100%; display: block; }
-  #fogScreen { position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0; background: radial-gradient(circle at 32% 50%, rgba(210,235,220,0.8) 0%, rgba(180,215,195,0.35) 35%, transparent 65%), radial-gradient(circle at 68% 50%, rgba(210,235,220,0.8) 0%, rgba(180,215,195,0.35) 35%, transparent 65%); }
-  .lid { position: fixed; left: 0; width: 100%; height: 55%; background: #010402; z-index: 40; pointer-events: none; transition: transform 1.1s ease-in-out; }
+  #fogScreen { position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0; background: radial-gradient(circle at 33% 50%, rgba(210,235,220,0.82) 0%, rgba(180,215,195,0.35) 32%, transparent 60%), radial-gradient(circle at 67% 50%, rgba(210,235,220,0.82) 0%, rgba(180,215,195,0.35) 32%, transparent 60%); }
+  .lid { position: fixed; left: 0; width: 100%; height: 55%; background: #010402; z-index: 40; pointer-events: none; transition: transform 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95); }
   #lidT { top: 0; transform: translateY(-105%); }
   #lidB { bottom: 0; transform: translateY(105%); }
   body.sleep #lidT, body.sleep #lidB { transform: translateY(0%); }
-  #menu { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; background: rgba(3, 14, 6, 0.35); backdrop-filter: blur(3px); }
+  #menu { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; background: rgba(3, 14, 6, 0.42); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
   .side { margin-left: 6vw; display: flex; flex-direction: column; gap: 14px; }
   .title { font-size: 30px; font-weight: 900; color: #85ff9e; text-shadow: 0 0 15px #2ecc71; text-transform: uppercase; }
-  .mbtn { width: 210px; padding: 14px 18px; background: rgba(10, 34, 17, 0.88); border: 1px solid #3c8c50; border-left: 5px solid #5cff85; border-radius: 8px; color: #e4ffea; font-size: 17px; font-weight: 700; text-align: left; cursor: pointer; }
+  .mbtn { width: 215px; padding: 14px 18px; background: rgba(10, 34, 17, 0.88); border: 1px solid #3c8c50; border-left: 5px solid #5cff85; border-radius: 8px; color: #e4ffea; font-size: 17px; font-weight: 700; text-align: left; cursor: pointer; transition: transform 0.2s, background 0.2s; }
+  .mbtn:hover, .mbtn:active { transform: scale(1.06) translateX(4px); background: #1d572c; }
   .modal { position: fixed; inset: 0; z-index: 50; background: rgba(1, 8, 3, 0.82); display: none; align-items: center; justify-content: center; padding: 16px; }
   .mbox { position: relative; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; background: #0a1f10; border: 2px solid #3f9655; border-radius: 14px; padding: 18px; }
   .mclose { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%; background: #d92626; border: 2px solid #ff7a7a; color: #fff; font-weight: 900; font-size: 16px; cursor: pointer; }
@@ -60,21 +63,24 @@
 </style>
 </head>
 <body>
-<canvas id="viewCanvas"></canvas>
+<canvas id="gameCanvas"></canvas>
+<div id="greenTint"></div>
 <div id="crt"></div>
+<div id="glitchBar"></div>
 <div id="gasMask">
   <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
-    <defs><mask id="cut"><rect width="1000" height="1000" fill="white"/><path d="M 488 260 C 360 230, 175 290, 175 500 C 175 710, 360 760, 488 730 Z" fill="black"/><path d="M 512 260 C 640 230, 825 290, 825 500 C 825 710, 640 760, 512 730 Z" fill="black"/></mask></defs>
+    <defs><mask id="cut"><rect width="1000" height="1000" fill="white"/><ellipse cx="330" cy="500" rx="150" ry="185" fill="black"/><ellipse cx="670" cy="500" rx="150" ry="185" fill="black"/></mask></defs>
     <rect width="1000" height="1000" fill="rgba(4,12,7,0.92)" mask="url(#cut)"/>
-    <path d="M 488 260 C 360 230, 175 290, 175 500 C 175 710, 360 760, 488 730 Z" fill="rgba(40,130,65,0.08)" stroke="#09140c" stroke-width="16"/>
-    <path d="M 512 260 C 640 230, 825 290, 825 500 C 825 710, 640 760, 512 730 Z" fill="rgba(40,130,65,0.08)" stroke="#09140c" stroke-width="16"/>
-    <g id="cracks" stroke="rgba(220,255,230,0.4)" stroke-width="2" fill="none" style="display:none;"><polyline points="240,390 290,435 270,485 315,520"/><polyline points="750,410 705,460 735,510"/></g>
+    <ellipse cx="330" cy="500" rx="150" ry="185" fill="rgba(40,130,65,0.06)" stroke="#09140c" stroke-width="18"/>
+    <ellipse cx="670" cy="500" rx="150" ry="185" fill="rgba(40,130,65,0.06)" stroke="#09140c" stroke-width="18"/>
+    <g id="cracks" stroke="rgba(220,255,230,0.4)" stroke-width="2" fill="none" style="display:none;"><polyline points="240,420 290,465 270,515 315,540"/><polyline points="750,430 705,480 735,530"/></g>
   </svg>
 </div>
 <div id="fogScreen"></div>
 <div id="lidT" class="lid"></div>
 <div id="lidB" class="lid"></div>
-<div id="menu">
+
+ <div id="menu">
   <div class="side">
     <div class="title">Труба Смерти</div>
     <button class="mbtn" onclick="openM('diffModal')">▶ Играть</button>
@@ -160,51 +166,291 @@
   </div>
 </div>
 <div id="endScreen"><canvas id="endCanvas"></canvas><div class="ecard"><h2 id="eTit" style="color:#85ff9e;margin-bottom:6px;">Победа!</h2><p id="eTxt" style="font-size:13px;margin-bottom:12px;">Мопс выбрался наружу!</p><button class="mbtn" style="width:100%;text-align:center;" onclick="location.reload()">В меню</button></div></div>
+<script src="https://jsdelivr.net"></script>
 <script>
 const DEFS = {
-  mushroom: { n: 'Гриб-поганка', ico: '🍄', w: 5, d: '+15 голода (-1 сила)', max: 1, col: '#8aa856' },
-  bottle_empty: { n: 'Пустая бутылка', ico: '💧', w: 10, d: 'Наполнить у трещины', max: 1, col: '#7ec8e3' },
-  bottle_full: { n: 'Бутылка воды', ico: '💧', w: 10, d: '+25 жажды', max: 1, col: '#2196f3' },
-  energy: { n: 'Энергетик', ico: '💧', w: 15, d: '+10 жажды, +1 сила', max: 1, col: '#2ecc71' },
-  glowstick: { n: 'Свет. палочка', ico: '💡', w: 1, d: 'Фиолетовый свет (+4 рассудка)', max: 1, col: '#c05cff' },
-  saw: { n: 'Пилка', ico: '🛠', w: 1, d: 'Открывает решётку', max: 2, col: '#b0bec5' },
-  wrench: { n: 'Гаечный ключ', ico: '🛠', w: 3, d: 'Чинит 1 предмет', max: 1, col: '#90a4ae' },
-  battery: { n: 'Батарейка', ico: '🛠', w: 2, d: '+50% заряда фонаря', max: 1, col: '#fdd835' },
-  gasmask: { n: 'Противогаз', ico: '😷', w: 20, d: 'Защита от газа (3 ночи)', max: 3, col: '#4e6e58' },
-  gloves: { n: 'Перчатки', ico: '😷', w: 4, d: 'Шаг x2 (5 прочности)', max: 5, col: '#8d5524' }
+  mushroom: { n: 'Гриб-поганка', ico: '🍄', w: 5, d: '+15 голода (-1 сила)', max: 1 },
+  bottle_empty: { n: 'Пустая бутылка', ico: '💧', w: 10, d: 'Наполнить у трещины', max: 1 },
+  bottle_full: { n: 'Бутылка воды', ico: '💧', w: 10, d: '+25 жажды', max: 1 },
+  energy: { n: 'Энергетик', ico: '💧', w: 15, d: '+10 жажды, +1 сила', max: 1 },
+  glowstick: { n: 'Свет. палочка', ico: '💡', w: 1, d: 'Фиолетовый свет (+4 рассудка)', max: 1 },
+  saw: { n: 'Пилка', ico: '🛠', w: 1, d: 'Открывает решётку', max: 2 },
+  wrench: { n: 'Гаечный ключ', ico: '🛠', w: 3, d: 'Чинит 1 предмет', max: 1 },
+  battery: { n: 'Батарейка', ico: '🛠', w: 2, d: '+50% заряда фонаря', max: 1 },
+  gasmask: { n: 'Противогаз', ico: '😷', w: 20, d: 'Защита от газа (3 ночи)', max: 3 },
+  gloves: { n: 'Перчатки', ico: '😷', w: 4, d: 'Шаг x2 (5 прочности)', max: 5 }
 };
-const G = { run: false, end: false, sleep: false, back: false, day: 1, st: 5, maxSt: 5, hu: 100, th: 100, sa: 100, ba: 100, light: true, fog: 0, lastStep: 0, z: 0, exit: 120, mon: -18, gasProb: 0.07, monStep: 4.2, hardMode: false, lootP: 0.65, inv: new Array(), hb: new Array(null, null, null), sel: 0, mask: null, gloves: null, yaw: 0, pitch: 0, anim: 0, items: new Array(), cracks: new Array(), gases: new Array(), branches: new Array(), glows: new Array(), hov: null, curBr: null, nearWater: false };
+const G = { run: false, end: false, sleep: false, back: false, day: 1, st: 5, maxSt: 5, hu: 100, th: 100, sa: 100, ba: 100, light: true, fog: 0, lastStep: 0, z: 0, exit: -120, mon: 18, gasProb: 0.07, monStep: 4.2, hardMode: false, lootP: 0.65, inv: new Array(), hb: [null, null, null], sel: 0, mask: null, gloves: null, yaw: 0, pitch: 0, anim: 0, animType: '', hov: null, curBr: null, nearWater: false };
 let actx = null, volW = 0.5, volM = 0.75;
 function beep(f, d, t = 'sine', v = 0.1) { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); const o = actx.createOscillator(), g = actx.createGain(); o.type = t; o.frequency.value = f; g.gain.value = v; g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (e) {} }
+
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x030e06);
+scene.fog = new THREE.FogExp2(0x061f0d, 0.09);
+
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 24);
+camera.position.set(0, -0.15, 0);
+scene.add(new THREE.AmbientLight(0x1f592e, 0.6));
+const spotLight = new THREE.SpotLight(0xd8ffe2, 2.3, 20, Math.PI / 4, 0.5, 1.1);
+spotLight.position.set(0, 0.05, 0.1); spotLight.target.position.set(0, -0.15, -5);
+camera.add(spotLight); camera.add(spotLight.target); scene.add(camera);
+
+const pawsGroup = new THREE.Group(); pawsGroup.visible = false; camera.add(pawsGroup);
+const furMat = new THREE.MeshStandardMaterial({ color: 0xc9a679, roughness: 0.9 });
+const gloveMat = new THREE.MeshStandardMaterial({ color: 0x6e4220, roughness: 0.7 });
+function makePaw(s) {
+  const p = new THREE.Group();
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.42, 8), furMat); arm.rotation.x = Math.PI / 2.4;
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.09, 0.26, 8), gloveMat); gl.rotation.x = Math.PI / 2.4; gl.position.set(0, 0.03, -0.08); gl.visible = false;
+  p.add(arm, gl); p.position.set(s * 0.28, -0.34, -0.45); p.userData.gl = gl; return p;
+}
+const leftPaw = makePaw(-1), rightPaw = makePaw(1); pawsGroup.add(leftPaw, rightPaw);
+const handHolder = new THREE.Group(); handHolder.position.set(0.02, 0.06, -0.16); rightPaw.add(handHolder);
+
+const monsterGroup = new THREE.Group();
+monsterGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshStandardMaterial({ color: 0x050a06 })));
+const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+const eL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat); eL.position.set(-0.18, 0.14, -0.48);
+const eR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat); eR.position.set(0.18, 0.14, -0.48);
+monsterGroup.add(eL, eR); monsterGroup.position.set(0, -0.1, 18); scene.add(monsterGroup);
+
+function makePipeTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#243026'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 650; i++) { x.fillStyle = Math.random() > 0.5 ? 'rgba(72,44,24,0.26)' : 'rgba(12,24,15,0.28)'; x.fillRect(Math.random() * 256, Math.random() * 256, 8, 5); }
+  x.strokeStyle = '#111a13'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 252);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); return t;
+}
+const pipeMat = new THREE.MeshStandardMaterial({ map: makePipeTex(), roughness: 0.85, metalness: 0.35, side: THREE.BackSide });
+const pipeGeo = new THREE.CylinderGeometry(1.08, 1.08, 4, 16, 1, true); pipeGeo.rotateX(Math.PI / 2);
+
+function makeMesh(id) {
+  const g = new THREE.Group();
+  if (id === 'mushroom') {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.05, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0xd9d2c5 })); st.position.y = 0.12;
+    const rg = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 10), new THREE.MeshStandardMaterial({ color: 0xc4bca8 })); rg.rotation.x = Math.PI / 2; rg.position.y = 0.17;
+    const cp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x7a8f52 })); cp.position.y = 0.21;
+    g.add(st, rg, cp);
+  } else if (id === 'glowstick') {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.25, 8), new THREE.MeshBasicMaterial({ color: 0xc05cff })); s.rotation.z = Math.PI / 2; s.position.y = 0.04; g.add(s);
+  } else if (id === 'bottle_empty' || id === 'bottle_full') {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.26, 10), new THREE.MeshStandardMaterial({ color: id === 'bottle_full' ? 0x3da5d9 : 0xa8d8ea, transparent: true, opacity: id === 'bottle_full' ? 0.85 : 0.45 })); b.rotation.z = Math.PI / 2; b.position.y = 0.08;
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 8), new THREE.MeshStandardMaterial({ color: 0x1b5e91 })); c.rotation.z = Math.PI / 2; c.position.set(0.15, 0.08, 0); g.add(b, c);
+  } else if (id === 'energy') {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.21, 10), new THREE.MeshStandardMaterial({ color: 0x2ecc71, metalness: 0.6 })); c.rotation.z = Math.PI / 2; c.position.y = 0.07; g.add(c);
+  } else if (id === 'saw' || id === 'wrench') {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.025, 0.055), new THREE.MeshStandardMaterial({ color: 0x95a5a6, metalness: 0.8 })); m.position.y = 0.03; g.add(m);
+  } else if (id === 'battery') {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.14, 8), new THREE.MeshStandardMaterial({ color: 0xf1c40f })); b.rotation.z = Math.PI / 2; b.position.y = 0.05; g.add(b);
+  } else if (id === 'gasmask') {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2c3e32 })); m.position.y = 0.13; g.add(m);
+  } else {
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.055, 0.13), new THREE.MeshStandardMaterial({ color: 0x8e5b32 })); gl.position.y = 0.04; g.add(gl);
+  }
+  return g;
+}
+const segs = [], objs = [], brs = [], gases = [], glows = [];
+function buildWorld() {
+  segs.forEach(s => scene.remove(s)); segs.length = 0;
+  objs.forEach(o => scene.remove(o.m)); objs.length = 0;
+  brs.forEach(b => scene.remove(b.g)); brs.length = 0;
+  gases.forEach(g => scene.remove(g.m)); gases.length = 0;
+  glows.forEach(l => scene.remove(l)); glows.length = 0;
+
+  const len = Math.abs(G.exit) + 24;
+  for (let z = 20; z >= -len; z -= 4) {
+    const s = new THREE.Mesh(pipeGeo, pipeMat); s.position.z = z; scene.add(s); segs.push(s);
+    if (z < -6 && z > G.exit + 6) {
+      if (Math.random() < 0.16) {
+        const cr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.65), new THREE.MeshBasicMaterial({ color: 0x2980b9, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+        cr.position.set(0.92, 0.18, z); cr.rotation.y = -Math.PI / 2; scene.add(cr); objs.push({ t: 'crack', z, m: cr });
+      }
+      if (G.gasProb > 0 && Math.random() < G.gasProb) {
+        const gm = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 3.2, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x99cc22, transparent: true, opacity: 0.25, side: THREE.DoubleSide }));
+        gm.rotation.x = Math.PI / 2; gm.position.z = z; scene.add(gm); gases.push({ z, m: gm, hit: false });
+      }
+      if (Math.abs(z) % 28 === 0) {
+        const bg = new THREE.Group(); bg.position.set(0, 0, z);
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 2.5, 12, 1, true), pipeMat); st.rotation.z = Math.PI / 2; st.position.set(1.45, -0.1, 0); bg.add(st);
+        const cap = new THREE.Mesh(new THREE.CircleGeometry(0.82, 12), new THREE.MeshStandardMaterial({ color: 0x0c170e })); cap.rotation.y = -Math.PI / 2; cap.position.set(2.65, -0.1, 0); bg.add(cap);
+        const gg = new THREE.Group(); gg.position.set(1.3, -0.1, 0);
+        const bm = new THREE.MeshStandardMaterial({ color: 0x5c3824 });
+        for (let k = -0.5; k <= 0.5; k += 0.22) { const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.35, 6), bm); bar.position.z = k; gg.add(bar); }
+        bg.add(gg); scene.add(bg); brs.push({ z, g: bg, gr: gg, open: false, loot: false });
+      }
+      if (Math.random() < G.lootP) {
+        const pool = ['mushroom', 'mushroom', 'bottle_empty', 'energy', 'glowstick', 'saw', 'wrench', 'battery', 'gasmask', 'gloves'];
+        const id = pool[Math.floor(Math.random() * pool.length)];
+        const m = makeMesh(id);
+        const ang = id === 'mushroom' ? (Math.random() > 0.5 ? 0.55 : -0.55) : (Math.random() - 0.5) * 0.65;
+        m.position.set(Math.sin(ang) * 0.68, -0.78 + Math.abs(Math.sin(ang)) * 0.22, z - Math.random() * 1.8);
+        if (id === 'mushroom') m.rotation.z = -ang * 0.8;
+        scene.add(m); objs.push({ t: 'item', id, z: m.position.z, m, got: false });
+      }
+    }
+  }
+}
+
 function openM(id) { beep(420, 0.07); closeM(); document.getElementById(id).style.display = 'flex'; }
 function closeM() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
-function startRun(mode) { closeM(); G.gasProb = 0.07; G.monStep = 4.2; G.hardMode = false; G.lootP = 0.65; G.exit = 120; let infG = false; if (mode === 'super_easy') { G.maxSt = 10; G.gasProb = 0; infG = true; } else if (mode === 'easy') { G.maxSt = 8; G.gasProb = 0; } else if (mode === 'normal') { G.maxSt = 5; } else if (mode === 'hard') { G.maxSt = 4; G.hardMode = true; } initWorld({ hasMask: true, infG: infG, startItems: new Array() }); }
-function startCustom() { closeM(); G.maxSt = Number(document.getElementById('cs').value); G.monStep = Number(document.getElementById('cm').value); G.gasProb = Number(document.getElementById('cg').value) / 100; G.lootP = Number(document.getElementById('cl').value) / 100; G.exit = Number(document.getElementById('cd').value); G.hardMode = false; const s = new Array(); if (document.getElementById('stSaw').checked) s.push('saw'); if (document.getElementById('stGlow').checked) s.push('glowstick'); if (document.getElementById('stEnergy').checked) s.push('energy'); if (document.getElementById('stBat').checked) s.push('battery'); initWorld({ hasMask: document.getElementById('stMask').checked, infG: document.getElementById('stGloves').checked, startItems: s }); }
-function initWorld(cfg) { G.run = true; G.end = false; G.sleep = false; G.back = false; G.day = 1; G.st = G.maxSt; G.hu = 100; G.th = 100; G.sa = 100; G.ba = 100; G.z = 0; G.mon = -18; G.yaw = 0; G.pitch = 0; G.inv.length = 0; G.hb.fill(null); G.sel = 0; G.mask = cfg.hasMask ? { id: 'gasmask', dur: 3, max: 3 } : null; G.gloves = cfg.infG ? { id: 'gloves', dur: 999, max: 999, inf: true } : null; G.items.length = 0; G.cracks.length = 0; G.gases.length = 0; G.branches.length = 0; G.glows.length = 0; if (cfg.startItems) cfg.startItems.forEach(id => giveItem(id)); const pool = new Array('mushroom', 'mushroom', 'bottle_empty', 'energy', 'glowstick', 'saw', 'wrench', 'battery', 'gasmask', 'gloves'); for (let d = 6; d < G.exit - 4; d += 4) { if (Math.random() < 0.16) G.cracks.push({ z: d }); if (G.gasProb > 0 && Math.random() < G.gasProb) G.gases.push({ z: d, hit: false }); if (d % 28 === 0) G.branches.push({ z: d, open: false, looted: false }); if (Math.random() < G.lootP) { const id = pool[Math.floor(Math.random() * pool.length)]; G.items.push({ id: id, z: d + Math.random() * 2, x: (Math.random() - 0.5) * 0.9, got: false }); } } document.getElementById('menu').style.display = 'none'; document.getElementById('hud').style.display = 'block'; syncEquip(); syncHB(); syncHUD(); }
+function startRun(mode) {
+  closeM(); G.gasProb = 0.07; G.monStep = 4.2; G.hardMode = false; G.lootP = 0.65; G.exit = -120; let infG = false;
+  if (mode === 'super_easy') { G.maxSt = 10; G.gasProb = 0; infG = true; }
+  else if (mode === 'easy') { G.maxSt = 8; G.gasProb = 0; }
+  else if (mode === 'normal') { G.maxSt = 5; }
+  else if (mode === 'hard') { G.maxSt = 4; G.hardMode = true; }
+  initWorld({ hasMask: true, infG, startItems: [] });
+}
+function startCustom() {
+  closeM(); G.maxSt = Number(document.getElementById('cs').value); G.monStep = Number(document.getElementById('cm').value);
+  G.gasProb = Number(document.getElementById('cg').value) / 100; G.lootP = Number(document.getElementById('cl').value) / 100;
+  G.exit = -Number(document.getElementById('cd').value); G.hardMode = false;
+  const s = [];
+  if (document.getElementById('stSaw').checked) s.push('saw');
+  if (document.getElementById('stGlow').checked) s.push('glowstick');
+  if (document.getElementById('stEnergy').checked) s.push('energy');
+  if (document.getElementById('stBat').checked) s.push('battery');
+  initWorld({ hasMask: document.getElementById('stMask').checked, infG: document.getElementById('stGloves').checked, startItems: s });
+}
+function initWorld(cfg) {
+  G.run = true; G.end = false; G.sleep = false; G.back = false; G.day = 1; G.st = G.maxSt; G.hu = 100; G.th = 100; G.sa = 100; G.ba = 100;
+  G.z = 0; G.mon = 18; G.yaw = 0; G.pitch = 0; G.inv.length = 0; G.hb.fill(null); G.sel = 0;
+  G.mask = cfg.hasMask ? { id: 'gasmask', dur: 3, max: 3 } : null;
+  G.gloves = cfg.infG ? { id: 'gloves', dur: 999, max: 999, inf: true } : null;
+  if (cfg.startItems) cfg.startItems.forEach(id => giveItem(id));
+  document.getElementById('menu').style.display = 'none'; document.getElementById('hud').style.display = 'block';
+  pawsGroup.visible = true; buildWorld(); syncEquip(); syncHB(); syncHand(); syncHUD();
+}
 function weight() { let w = 0; G.inv.forEach(i => w += DEFS[i.id].w); if (G.mask) w += 20; if (G.gloves && !G.gloves.inf) w += 4; return w; }
-function giveItem(id) { if (weight() + DEFS[id].w > 50) { toast('Рюкзак полон (макс. 50 кг)!'); return false; } const it = { id: id, dur: DEFS[id].max, max: DEFS[id].max }; G.inv.push(it); const f = G.hb.findIndex(x => x === null); if (f !== -1) G.hb[f] = it; syncHB(); return true; }
-function selSlot(i) { G.sel = i; for (let k = 0; k < 3; k++) document.getElementById('s' + k).classList.toggle('act', k === i); }
+function giveItem(id) { if (weight() + DEFS[id].w > 50) { toast('Рюкзак полон (макс. 50 кг)!'); return false; } const it = { id, dur: DEFS[id].max, max: DEFS[id].max }; G.inv.push(it); const f = G.hb.findIndex(x => x === null); if (f !== -1) G.hb[f] = it; syncHB(); syncHand(); return true; }
+function selSlot(i) { G.sel = i; for (let k = 0; k < 3; k++) document.getElementById('s' + k).classList.toggle('act', k === i); syncHand(); }
 function syncHB() { for (let i = 0; i < 3; i++) { const it = G.hb[i], el = document.getElementById('s' + i); el.innerHTML = it ? `<b>${DEFS[it.id].ico} ${DEFS[it.id].n}</b><span style="font-size:9px">${DEFS[it.id].w}кг • ${it.dur}/${it.max}</span>` : `Пусто<span style="font-size:9px">Слот ${i + 1}</span>`; } }
-function syncEquip() { document.getElementById('gasMask').style.display = G.mask ? 'block' : 'none'; document.getElementById('cracks').style.display = (G.mask && G.mask.dur <= 1) ? 'block' : 'none'; }
-function openInv() { document.getElementById('wVal').textContent = weight(); document.getElementById('eqM').textContent = G.mask ? `Надета (${G.mask.dur}/3н)` : 'Нет'; document.getElementById('eqG').textContent = G.gloves ? (G.gloves.inf ? 'Надеты (∞)' : `Надеты (${G.gloves.dur}/5)`) : 'Нет'; const box = document.getElementById('invList'); box.innerHTML = ''; if (!G.inv.length) box.innerHTML = 'Пусто'; G.inv.forEach(it => { const d = DEFS[it.id], row = document.createElement('div'); row.className = 'iitem'; row.style.display = 'flex'; row.style.justifyContent = 'space-between'; row.style.alignItems = 'center'; row.innerHTML = `<div><b>${d.ico} ${d.n} (${d.w}кг)</b><br>${d.d} [${it.dur}/${it.max}]</div>`; const b = document.createElement('button'); b.className = 'abtn'; if (it.id === 'gasmask' || it.id === 'gloves') { b.textContent = 'Надеть'; b.onclick = () => { if (it.id === 'gasmask') { if (G.mask) G.inv.push(G.mask); G.mask = it; } else { if (G.gloves && !G.gloves.inf) G.inv.push(G.gloves); G.gloves = it; } delItem(it); syncEquip(); openInv(); }; } else { b.textContent = 'В слот'; b.onclick = () => { G.hb[G.sel] = it; syncHB(); toast('Взято в лапу'); }; } row.appendChild(b); box.appendChild(row); }); openM('invModal'); }
-function delItem(it) { const i = G.inv.indexOf(it); if (i !== -1) G.inv.splice(i, 1); for (let k = 0; k < 3; k++) if (G.hb[k] === it) G.hb[k] = null; syncHB(); }
-function crawl() { if (!G.run || G.sleep || G.end) return; if (G.st <= 0) { nextNight(); return; } G.back = false; G.yaw = 0; let step = 3; if (G.gloves) { step = 6; if (!G.gloves.inf && --G.gloves.dur <= 0) { G.gloves = null; toast('Перчатки порвались!'); } } const now = performance.now(); if (G.mask && now - G.lastStep < 1400) G.fog = Math.min(1, G.fog + 0.35); G.lastStep = now; G.z += step; G.st -= 1; if (G.light) G.ba = Math.max(0, G.ba - 2); G.anim = 1; beep(90, 0.16, 'triangle', 0.12); G.gases.forEach(g => { if (!g.hit && Math.abs(g.z - G.z) < 2.2) { g.hit = true; if (G.mask) { if (--G.mask.dur <= 0) { G.mask = null; toast('Противогаз сломался от газа!'); } else toast('Противогаз защитил от газа (-1 прочн.)'); syncEquip(); } else { G.st = Math.max(0, G.st - 1); G.sa = Math.max(0, G.sa - 8); toast('Утечка газа! -1 сила и -8 рассудка!'); } } }); if (G.z >= G.exit) { finishGame(true); return; } checkCtx(); syncHUD(); if (G.st <= 0) setTimeout(nextNight, 500); }
-function useHand() { const it = G.hb[G.sel]; if (!it) { toast('В лапе пусто'); return; } if (it.id === 'mushroom') { if (G.st <= 0) { toast('Нет сил'); return; } G.st -= 1; G.hu = Math.min(100, G.hu + 15); G.anim = 1; delItem(it); toast('+15 голода, -1 сила'); if (G.st <= 0) setTimeout(nextNight, 500); } else if (it.id === 'bottle_full') { G.th = Math.min(100, G.th + 25); it.id = 'bottle_empty'; G.anim = 1; beep(540, 0.25, 'sine', volW * 0.25); syncHB(); toast('+25 жажды'); } else if (it.id === 'bottle_empty') { if (G.nearWater) fillWater(); else toast('Нужна трещина с водой'); } else if (it.id === 'energy') { G.th = Math.min(100, G.th + 10); G.st = Math.min(G.maxSt, G.st + 1); G.anim = 1; delItem(it); toast('+10 жажды, +1 сила!'); } else if (it.id === 'glowstick') { G.glows.push({ z: G.z + 4 }); G.sa = Math.min(100, G.sa + 4); G.anim = 1; delItem(it); beep(720, 0.14); toast('Фиолетовая палочка освещает трубу! (+4 рассудка)'); } else if (it.id === 'battery') { G.ba = Math.min(100, G.ba + 50); G.anim = 1; delItem(it); toast('+50% заряда фонарика'); } else if (it.id === 'wrench') { const list = document.getElementById('repList'); list.innerHTML = ''; const arr = new Array(); if (G.mask && G.mask.dur < 3) arr.push({ n: '😷 Надетый противогаз', o: G.mask }); if (G.gloves && !G.gloves.inf && G.gloves.dur < 5) arr.push({ n: '🧤 Надетые перчатки', o: G.gloves }); G.inv.forEach(x => { if (x !== it && x.dur < x.max) arr.push({ n: `${DEFS[x.id].ico} ${DEFS[x.id].n}`, o: x }); }); if (!arr.length) { toast('Нечего чинить'); return; } arr.forEach(t => { const b = document.createElement('div'); b.className = 'dcard'; b.innerHTML = `<h4>${t.n}</h4><p>${t.o.dur}/${t.o.max} → Полная починка</p>`; b.onclick = () => { t.o.dur = t.o.max; delItem(it); syncEquip(); syncHB(); closeM(); toast('Починено!'); }; list.appendChild(b); }); openM('repModal'); return; } else if (it.id === 'saw') { if (G.curBr && !G.curBr.open) openGrate(it); else toast('Нужна решётка на развилке'); } syncHUD(); }
-function fillWater() { const b = G.inv.find(x => x.id === 'bottle_empty'); if (!b) { toast('Нет пустой бутылки'); return; } b.id = 'bottle_full'; beep(540, 0.25, 'sine', volW * 0.25); syncHB(); toast('Бутылка наполнена!'); }
-function goBranch(side) { if (side === 'L') { G.yaw = -0.35; setTimeout(() => G.yaw = 0, 350); crawl(); } else if (G.curBr) { G.yaw = 0.55; if (G.curBr.open) lootBranch(G.curBr); else { const saw = G.inv.find(x => x.id === 'saw'); if (saw) openGrate(saw); else toast('Решётка закрыта! Нужна пилка.'); } } }
-function openGrate(saw) { G.curBr.open = true; if (--saw.dur <= 0) delItem(saw); beep(300, 0.2, 'sawtooth', 0.14); syncHB(); lootBranch(G.curBr); checkCtx(); }
-function lootBranch(br) { if (br.looted) { toast('Тут пусто'); return; } br.looted = true; const r = new Array('energy', 'battery', 'wrench', 'gasmask', 'gloves', 'glowstick')[Math.floor(Math.random() * 6)]; if (giveItem(r)) toast('Найдено: ' + DEFS[r].n); }
-function nextNight() { if (G.sleep || G.end) return; G.sleep = true; document.body.classList.add('sleep'); setTimeout(() => { G.day += 1; G.st = G.maxSt; G.hu -= 10; G.th -= 25; if (G.light && G.ba > 0) { G.ba = Math.max(0, G.ba - 15); G.sa = Math.min(100, G.sa + 3); } else if (G.day % 2 === 0) G.sa -= 5; if (G.mask) { if (--G.mask.dur <= 0) { G.mask = null; toast('Противогаз сломался за ночь!'); } syncEquip(); } else G.sa -= 10; let ms = G.monStep; if (G.hardMode && G.day > 3) ms *= 2; G.mon += ms; beep(55, 0.7, 'sawtooth', volM * 0.25); if (G.hu <= 0 || G.th <= 0 || G.sa <= 0 || G.mon >= G.z - 1.5) { document.body.classList.remove('sleep'); finishGame(false); return; } syncHUD(); }, 1150); setTimeout(() => { document.body.classList.remove('sleep'); G.sleep = false; toast(`День ${G.day}`); }, 2300); }
-function toggleLight() { if (G.ba <= 0) { toast('Разряжен!'); return; } G.light = !G.light; }
-function toggleBack() { G.back = !G.back; G.yaw = 0; }
-function checkCtx() { G.nearWater = G.cracks.some(c => Math.abs(c.z - G.z) < 2.5); document.getElementById('btnWater').style.display = G.nearWater ? 'inline-block' : 'none'; G.curBr = G.branches.find(b => Math.abs(b.z - G.z) < 2.8) || null; document.getElementById('btnBrL').style.display = G.curBr ? 'inline-block' : 'none'; document.getElementById('btnBrR').style.display = G.curBr ? 'inline-block' : 'none'; }
-function syncHUD() { document.getElementById('bSt').style.width = (G.st / G.maxSt * 100) + '%'; document.getElementById('vSt').textContent = G.st; document.getElementById('bHu').style.width = Math.max(0, G.hu) + '%'; document.getElementById('vHu').textContent = Math.max(0, G.hu); document.getElementById('bTh').style.width = Math.max(0, G.th) + '%'; document.getElementById('vTh').textContent = Math.max(0, G.th); document.getElementById('bSa').style.width = Math.max(0, G.sa) + '%'; document.getElementById('vSa').textContent = Math.max(0, G.sa); document.getElementById('bBa').style.width = Math.max(0, G.ba) + '%'; document.getElementById('vBa').textContent = Math.max(0, G.ba); document.getElementById('hDay').textContent = G.day; document.getElementById('hDist').textContent = Math.max(0, Math.round(G.exit - G.z)); document.getElementById('hMon').textContent = Math.max(1, Math.round(G.z - G.mon)); }
+function syncHand() { while (handHolder.children.length) handHolder.remove(handHolder.children[0]); const it = G.hb[G.sel]; if (it) { const m = makeMesh(it.id); m.scale.set(0.65, 0.65, 0.65); handHolder.add(m); } }
+function syncEquip() {
+  document.getElementById('gasMask').style.display = G.mask ? 'block' : 'none';
+  document.getElementById('cracks').style.display = (G.mask && G.mask.dur <= 1) ? 'block' : 'none';
+  leftPaw.userData.gl.visible = !!G.gloves; rightPaw.userData.gl.visible = !!G.gloves;
+}
+function openInv() {
+  document.getElementById('wVal').textContent = weight();
+  document.getElementById('eqM').textContent = G.mask ? `Надета (${G.mask.dur}/3н)` : 'Нет';
+  document.getElementById('eqG').textContent = G.gloves ? (G.gloves.inf ? 'Надеты (∞)' : `Надеты (${G.gloves.dur}/5)`) : 'Нет';
+  const box = document.getElementById('invList'); box.innerHTML = ''; if (!G.inv.length) box.innerHTML = 'Пусто';
+  G.inv.forEach(it => {
+    const d = DEFS[it.id], row = document.createElement('div'); row.className = 'iitem'; row.style.display = 'flex'; row.style.justifyContent = 'space-between'; row.style.alignItems = 'center';
+    row.innerHTML = `<div><b>${d.ico} ${d.n} (${d.w}кг)</b><br>${d.d} [${it.dur}/${it.max}]</div>`;
+    const b = document.createElement('button'); b.className = 'abtn';
+    if (it.id === 'gasmask' || it.id === 'gloves') { b.textContent = 'Надеть'; b.onclick = () => { if (it.id === 'gasmask') { if (G.mask) G.inv.push(G.mask); G.mask = it; } else { if (G.gloves && !G.gloves.inf) G.inv.push(G.gloves); G.gloves = it; } delItem(it); syncEquip(); openInv(); }; }
+    else { b.textContent = 'В слот'; b.onclick = () => { G.hb[G.sel] = it; syncHB(); syncHand(); toast('Взято в лапу'); }; }
+    row.appendChild(b); box.appendChild(row);
+  }); openM('invModal');
+}
+function delItem(it) { const i = G.inv.indexOf(it); if (i !== -1) G.inv.splice(i, 1); for (let k = 0; k < 3; k++) if (G.hb[k] === it) G.hb[k] = null; syncHB(); syncHand(); }
+function anim(t) { G.animType = t; G.anim = 0.55; }
+
+function crawl() {
+  if (!G.run || G.sleep || G.end) return; if (G.st <= 0) { nextNight(); return; }
+  G.back = false; G.yaw = 0; G.pitch = 0; let step = 2.8;
+  if (G.gloves) { step = 5.6; if (!G.gloves.inf && --G.gloves.dur <= 0) { G.gloves = null; syncEquip(); toast('Перчатки порвались!'); } }
+  const now = performance.now(); if (G.mask && now - G.lastStep < 1400) G.fog = Math.min(1, G.fog + 0.35); G.lastStep = now;
+  G.z -= step; G.st -= 1; if (G.light) G.ba = Math.max(0, G.ba - 2); anim('crawl'); beep(90, 0.16, 'triangle', 0.12);
+  gases.forEach(g => {
+    if (!g.hit && Math.abs(g.z - G.z) < 2) {
+      g.hit = true;
+      if (G.mask) { if (--G.mask.dur <= 0) { G.mask = null; toast('Противогаз сломался от газа!'); } else toast('Противогаз защитил (-1 прочн.)'); syncEquip(); }
+      else { G.st = Math.max(0, G.st - 1); G.sa = Math.max(0, G.sa - 8); toast('Утечка газа! -1 сила и -8 рассудка!'); }
+    }
+  });
+  if (G.z <= G.exit) { finishGame(true); return; }
+  checkCtx(); syncHUD(); if (G.st <= 0) setTimeout(nextNight, 550);
+}
+
+function useHand() {
+  const it = G.hb[G.sel]; if (!it) { toast('В лапе пусто'); return; }
+  if (it.id === 'mushroom') { if (G.st <= 0) { toast('Нет сил'); return; } G.st -= 1; G.hu = Math.min(100, G.hu + 15); anim('eat'); delItem(it); toast('+15 голода, -1 сила'); if (G.st <= 0) setTimeout(nextNight, 600); }
+  else if (it.id === 'bottle_full') { G.th = Math.min(100, G.th + 25); it.id = 'bottle_empty'; anim('drink'); beep(540, 0.25, 'sine', volW * 0.25); syncHB(); syncHand(); toast('+25 жажды'); }
+  else if (it.id === 'bottle_empty') { if (G.nearWater) fillWater(); else toast('Нужна трещина с водой'); }
+  else if (it.id === 'energy') { G.th = Math.min(100, G.th + 10); G.st = Math.min(G.maxSt, G.st + 1); anim('drink'); delItem(it); toast('+10 жажды, +1 сила!'); }
+  else if (it.id === 'glowstick') {
+    const pl = new THREE.PointLight(0xb84dff, 2.8, 12); pl.position.set(0, -0.6, G.z - 3.5);
+    const sm = makeMesh('glowstick'); sm.position.set(0, -0.82, G.z - 3.5); scene.add(pl, sm); glows.push(pl, sm);
+    G.sa = Math.min(100, G.sa + 4); anim('equip'); delItem(it); beep(720, 0.14); toast('Фиолетовая палочка освещает трубу! (+4 рассудка)');
+  } else if (it.id === 'battery') { G.ba = Math.min(100, G.ba + 50); anim('equip'); delItem(it); toast('+50% заряда фонарика'); }
+  else if (it.id === 'wrench') {
+    const list = document.getElementById('repList'); list.innerHTML = ''; const arr = [];
+    if (G.mask && G.mask.dur < 3) arr.push({ n: '😷 Надетый противогаз', o: G.mask });
+    if (G.gloves && !G.gloves.inf && G.gloves.dur < 5) arr.push({ n: '🧤 Надетые перчатки', o: G.gloves });
+    G.inv.forEach(x => { if (x !== it && x.dur < x.max) arr.push({ n: `${DEFS[x.id].ico} ${DEFS[x.id].n}`, o: x }); });
+    if (!arr.length) { toast('Нечего чинить'); return; }
+    arr.forEach(t => { const b = document.createElement('div'); b.className = 'dcard'; b.innerHTML = `<h4>${t.n}</h4><p>${t.o.dur}/${t.o.max} → Полная починка</p>`; b.onclick = () => { t.o.dur = t.o.max; delItem(it); syncEquip(); syncHB(); closeM(); anim('equip'); toast('Починено!'); }; list.appendChild(b); });
+    openM('repModal'); return;
+  } else if (it.id === 'saw') { if (G.curBr && !G.curBr.open) openGrate(it); else toast('Нужна решётка на развилке'); }
+  syncHUD();
+}
+function fillWater() { const b = G.inv.find(x => x.id === 'bottle_empty'); if (!b) { toast('Нет пустой бутылки'); return; } b.id = 'bottle_full'; beep(540, 0.25, 'sine', volW * 0.25); anim('drink'); syncHB(); syncHand(); toast('Бутылка наполнена!'); }
+function goBranch(side) { if (side === 'L') { G.yaw = 0.45; setTimeout(() => G.yaw = 0, 400); crawl(); } else if (G.curBr) { G.yaw = -0.85; if (G.curBr.open) lootBranch(G.curBr); else { const saw = G.inv.find(x => x.id === 'saw'); if (saw) openGrate(saw); else toast('Решётка закрыта! Нужна пилка.'); } } }
+function openGrate(saw) { G.curBr.open = true; G.curBr.gr.visible = false; if (--saw.dur <= 0) delItem(saw); beep(300, 0.2, 'sawtooth', 0.14); anim('equip'); syncHB(); lootBranch(G.curBr); checkCtx(); }
+function lootBranch(br) { if (br.loot) { toast('Тут пусто'); return; } br.loot = true; const r = ['energy', 'battery', 'wrench', 'gasmask', 'gloves', 'glowstick'][Math.floor(Math.random() * 6)]; if (giveItem(r)) toast('Найдено: ' + DEFS[r].n); }
+
+function nextNight() {
+  if (G.sleep || G.end) return; G.sleep = true; document.body.classList.add('sleep'); scene.fog.density = 0.16;
+  setTimeout(() => {
+    G.day += 1; G.st = G.maxSt; G.hu -= 10; G.th -= 25;
+    if (G.light && G.ba > 0) { G.ba = Math.max(0, G.ba - 15); G.sa = Math.min(100, G.sa + 3); } else if (G.day % 2 === 0) G.sa -= 5;
+    if (G.mask) { if (--G.mask.dur <= 0) { G.mask = null; toast('Противогаз сломался за ночь!'); } syncEquip(); } else G.sa -= 10;
+    let ms = G.monStep; if (G.hardMode && G.day > 3) ms *= 2; G.mon -= ms; beep(55, 0.7, 'sawtooth', volM * 0.25);
+    if (G.hu <= 0 || G.th <= 0 || G.sa <= 0 || G.mon <= G.z + 1.5) { document.body.classList.remove('sleep'); finishGame(false); return; }
+    syncHUD();
+  }, 1150);
+  setTimeout(() => { scene.fog.density = 0.09; document.body.classList.remove('sleep'); G.sleep = false; toast(`День ${G.day}`); }, 2300);
+}
+function toggleLight() { if (G.ba <= 0) { toast('Разряжен!'); return; } G.light = !G.light; spotLight.visible = G.light; }
+function toggleBack() { G.back = !G.back; G.yaw = G.back ? Math.PI : 0; }
+function checkCtx() {
+  G.nearWater = objs.some(o => o.t === 'crack' && Math.abs(o.z - G.z) < 2.3); document.getElementById('btnWater').style.display = G.nearWater ? 'inline-block' : 'none';
+  G.curBr = brs.find(b => Math.abs(b.z - G.z) < 2.5) || null;
+  document.getElementById('btnBrL').style.display = G.curBr ? 'inline-block' : 'none'; document.getElementById('btnBrR').style.display = G.curBr ? 'inline-block' : 'none';
+}
+function syncHUD() {
+  document.getElementById('bSt').style.width = (G.st / G.maxSt * 100) + '%'; document.getElementById('vSt').textContent = G.st;
+  document.getElementById('bHu').style.width = Math.max(0, G.hu) + '%'; document.getElementById('vHu').textContent = Math.max(0, G.hu);
+  document.getElementById('bTh').style.width = Math.max(0, G.th) + '%'; document.getElementById('vTh').textContent = Math.max(0, G.th);
+  document.getElementById('bSa').style.width = Math.max(0, G.sa) + '%'; document.getElementById('vSa').textContent = Math.max(0, G.sa);
+  document.getElementById('bBa').style.width = Math.max(0, G.ba) + '%'; document.getElementById('vBa').textContent = Math.max(0, G.ba);
+  document.getElementById('hDay').textContent = G.day; document.getElementById('hDist').textContent = Math.max(0, Math.round(G.z - G.exit));
+  document.getElementById('hMon').textContent = Math.max(1, Math.round(G.mon - G.z));
+}
 function toast(m) { const el = document.getElementById('toast'); el.textContent = m; el.style.opacity = 1; clearTimeout(el._t); el._t = setTimeout(() => el.style.opacity = 0, 2200); }
 let tx = 0, ty = 0, drag = false;
 window.addEventListener('pointerdown', e => { if (!e.target.closest('button,.slot,.mbox')) { drag = true; tx = e.clientX; ty = e.clientY; } });
-window.addEventListener('pointermove', e => { if (!drag || !G.run || G.sleep) return; G.yaw = Math.max(-0.7, Math.min(0.7, G.yaw + (e.clientX - tx) * 0.003)); G.pitch = Math.max(-0.5, Math.min(0.5, G.pitch + (e.clientY - ty) * 0.003)); tx = e.clientX; ty = e.clientY; });
+window.addEventListener('pointermove', e => {
+  if (!drag || !G.run || G.sleep) return;
+  G.yaw -= (e.clientX - tx) * 0.0045;
+  G.pitch = Math.max(-0.55, Math.min(0.55, G.pitch - (e.clientY - ty) * 0.004));
+  tx = e.clientX; ty = e.clientY;
+});
 window.addEventListener('pointerup', () => drag = false);
-function takeHover() { if (G.hov && !G.hov.got && giveItem(G.hov.id)) { G.hov.got = true; document.getElementById('tip').style.display = 'none'; } }
+
+const ray = new THREE.Raycaster(), cen = new THREE.Vector2(0, 0);
+function checkHover() {
+  if (!G.run || G.sleep || G.end) return;
+  ray.setFromCamera(cen, camera); let found = null;
+  for (const o of objs) {
+    if (o.t === 'item' && !o.got && Math.abs(o.z - G.z) < 4.5) {
+      if (ray.ray.distanceToPoint(o.m.position) < 0.16) { found = o; break; }
+    }
+  }
+  G.hov = found; const tip = document.getElementById('tip');
+  if (found) { document.getElementById('tipIco').textContent = DEFS[found.id].ico; document.getElementById('tipTxt').textContent = `${DEFS[found.id].n}: ${DEFS[found.id].d}`; tip.style.display = 'flex'; }
+  else tip.style.display = 'none';
+}
+function takeHover() { if (G.hov && !G.hov.got && giveItem(G.hov.id)) { G.hov.got = true; G.hov.m.visible = false; document.getElementById('tip').style.display = 'none'; anim('equip'); } }
+
 function finishGame(win) {
   G.end = true; document.getElementById('hud').style.display = 'none'; document.getElementById('gasMask').style.display = 'none'; document.getElementById('endScreen').style.display = 'flex';
   document.getElementById('eTit').textContent = win ? 'Спасение! Мопс выбрался!' : 'Мопс пропал в трубе...';
@@ -236,85 +482,41 @@ function finishGame(win) {
   })();
 }
 
-const vc = document.getElementById('viewCanvas'), vctx = vc.getContext('2d');
-const dust = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, s: 0.2 + Math.random() * 0.5 }));
-let lastDrip = 0;
+const clock = new THREE.Clock(); let lastDrip = 0, lastGlitch = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05), el = clock.getElapsedTime();
+  camera.position.z += (G.z - camera.position.z) * 0.18;
+  camera.rotation.y += (G.yaw - camera.rotation.y) * 0.18;
+  camera.rotation.x += (G.pitch - camera.rotation.x) * 0.18;
+  for (let i = 0; i < segs.length; i++) { const dz = segs[i].position.z - camera.position.z; segs[i].visible = (dz < 8 && dz > -26); }
+  for (let i = 0; i < objs.length; i++) { const o = objs[i]; if (!o.got) { const dz = o.z - camera.position.z; o.m.visible = (dz < 6 && dz > -22); } }
+  monsterGroup.position.z = G.mon;
 
-function renderFrame(ts) {
-  requestAnimationFrame(renderFrame);
-  if (vc.width !== window.innerWidth || vc.height !== window.innerHeight) { vc.width = window.innerWidth; vc.height = window.innerHeight; }
-  const w = vc.width, h = vc.height;
-  const cx = w * 0.5 - G.yaw * w * 0.45, cy = h * 0.5 - G.pitch * h * 0.4;
-  vctx.fillStyle = '#030d05'; vctx.fillRect(0, 0, w, h);
+  if (G.run && !G.sleep && el - lastDrip > 7.5) { lastDrip = el; if (volW > 0.01) beep(850, 0.12, 'sine', volW * 0.08); }
+  if (G.fog > 0) { G.fog = Math.max(0, G.fog - dt * 0.18); document.getElementById('fogScreen').style.opacity = G.fog.toFixed(2); }
 
-  const hasPurple = G.glows.some(gl => Math.abs(gl.z - G.z) < 10);
-  const lightBoost = G.run ? (G.light && G.ba > 0 ? 1 : 0.25) : 0.75;
-  for (let i = 14; i >= 1; i--) {
-    const dist = i * 1.4 - (G.z % 1.4);
-    const rad = Math.min(w, h) * 1.35 / Math.max(0.4, dist * 0.55);
-    const shade = Math.max(0, (1 - i / 15) * lightBoost);
-    vctx.strokeStyle = hasPurple ? `rgba(170, 80, 255, ${shade * 0.85})` : `rgba(45, 120, 62, ${shade * 0.85})`;
-    vctx.lineWidth = Math.max(2, 18 / i);
-    vctx.beginPath(); vctx.arc(cx, cy, rad, 0, Math.PI * 2); vctx.stroke();
-    vctx.fillStyle = hasPurple ? `rgba(28, 12, 46, ${shade * 0.28})` : `rgba(12, 38, 18, ${shade * 0.28})`;
-    vctx.beginPath(); vctx.arc(cx, cy, rad, 0, Math.PI * 2); vctx.fill();
+  const gBar = document.getElementById('glitchBar');
+  if (Math.random() < (!G.run ? 0.09 : (100 - G.sa) * 0.0012) && el - lastGlitch > 0.25) {
+    lastGlitch = el; gBar.style.display = 'block'; gBar.style.top = Math.random() * 90 + '%'; setTimeout(() => gBar.style.display = 'none', 75);
   }
 
-  if (G.run && G.back) {
-    const md = Math.max(1.5, G.z - G.mon), mr = Math.min(w, h) * 0.65 / md;
-    vctx.fillStyle = '#020503'; vctx.beginPath(); vctx.arc(cx, cy, mr, 0, 7); vctx.fill();
-    vctx.fillStyle = '#ff2222';
-    vctx.beginPath(); vctx.arc(cx - mr * 0.3, cy - mr * 0.15, mr * 0.12, 0, 7); vctx.fill();
-    vctx.beginPath(); vctx.arc(cx + mr * 0.3, cy - mr * 0.15, mr * 0.12, 0, 7); vctx.fill();
-  } else if (G.run) {
-    G.branches.forEach(b => {
-      const dz = b.z - G.z;
-      if (dz > 0.5 && dz < 14) {
-        const sc = 1 / (dz * 0.55), bx = cx + Math.min(w, h) * 0.7 * sc, by = cy;
-        vctx.fillStyle = '#07140a'; vctx.beginPath(); vctx.arc(bx, by, 90 * sc, 0, 7); vctx.fill();
-        if (!b.open) {
-          vctx.strokeStyle = '#7a492a'; vctx.lineWidth = Math.max(2, 6 * sc);
-          for (let k = -2; k <= 2; k++) { vctx.beginPath(); vctx.moveTo(bx + k * 18 * sc, by - 75 * sc); vctx.lineTo(bx + k * 18 * sc, by + 75 * sc); vctx.stroke(); }
-        }
-      }
-    });
-    G.gases.forEach(g => {
-      const dz = g.z - G.z;
-      if (dz > 0.2 && dz < 12) { const sc = 1 / (dz * 0.55); vctx.fillStyle = 'rgba(170, 220, 40, 0.22)'; vctx.beginPath(); vctx.arc(cx, cy, 240 * sc, 0, 7); vctx.fill(); }
-    });
-    let found = null;
-    G.items.forEach(it => {
-      if (it.got) return;
-      const dz = it.z - G.z;
-      if (dz > 0.6 && dz < 12) {
-        const sc = 1 / (dz * 0.55), ix = cx + it.x * 220 * sc, iy = cy + 210 * sc;
-        vctx.fillStyle = DEFS[it.id].col; vctx.beginPath(); vctx.arc(ix, iy, 22 * sc, 0, 7); vctx.fill();
-        if (dz < 4.5 && Math.hypot(ix - w * 0.5, iy - h * 0.5) < 38) found = it;
-      }
-    });
-    G.hov = found; const tip = document.getElementById('tip');
-    if (found) { document.getElementById('tipIco').textContent = DEFS[found.id].ico; document.getElementById('tipTxt').textContent = `${DEFS[found.id].n}: ${DEFS[found.id].d}`; tip.style.display = 'flex'; }
-    else tip.style.display = 'none';
+  if (G.run) {
+    const bob = Math.sin(el * 2.4) * 0.008;
+    leftPaw.position.set(-0.28, -0.34 + bob, -0.45); rightPaw.position.set(0.28, -0.34 - bob, -0.45); rightPaw.rotation.set(0, 0, 0);
+    if (G.anim > 0) {
+      G.anim = Math.max(0, G.anim - dt);
+      const p = Math.sin((1 - G.anim / 0.55) * Math.PI);
+      if (G.animType === 'crawl') { leftPaw.position.z = -0.45 - p * 0.16; rightPaw.position.z = -0.45 + p * 0.12; }
+      else if (G.animType === 'eat' || G.animType === 'drink') { rightPaw.position.y = -0.34 + p * 0.24; rightPaw.rotation.x = p * 0.65; }
+      else if (G.animType === 'equip') { rightPaw.position.y = -0.34 + p * 0.18; rightPaw.rotation.z = p * 0.45; }
+    }
+    checkHover();
   }
-
-  vctx.fillStyle = 'rgba(140, 240, 160, 0.35)';
-  dust.forEach(p => { p.y -= p.s * 0.002; if (p.y < 0) p.y = 1; vctx.fillRect(p.x * w, p.y * h, p.r, p.r); });
-  if (Math.random() < (!G.run ? 0.14 : (100 - G.sa) * 0.002)) { vctx.fillStyle = 'rgba(120, 255, 150, 0.12)'; vctx.fillRect(0, Math.random() * h, w, 5); }
-
-  if (G.run && !G.end) {
-    if (G.anim > 0) G.anim = Math.max(0, G.anim - 0.04);
-    const bob = Math.sin(ts * 0.004) * 5 + (G.anim > 0 ? Math.sin(G.anim * Math.PI) * -28 : 0);
-    vctx.fillStyle = G.gloves ? '#6e4220' : '#c9a679';
-    vctx.beginPath(); vctx.roundRect(w * 0.16, h - 95 + bob, 68, 120, 24); vctx.fill();
-    vctx.beginPath(); vctx.roundRect(w * 0.84 - 68, h - 95 - bob, 68, 120, 24); vctx.fill();
-    const hand = G.hb[G.sel];
-    if (hand) { vctx.fillStyle = DEFS[hand.id].col; vctx.beginPath(); vctx.arc(w * 0.84 - 34, h - 105 - bob, 18, 0, 7); vctx.fill(); }
-  }
-
-  if (G.fog > 0) { G.fog = Math.max(0, G.fog - 0.003); document.getElementById('fogScreen').style.opacity = G.fog.toFixed(2); }
-  if (G.run && !G.sleep && ts - lastDrip > 7500) { lastDrip = ts; if (volW > 0.01) beep(850, 0.12, 'sine', volW * 0.08); }
+  renderer.render(scene, camera);
 }
-requestAnimationFrame(renderFrame);
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+buildWorld(); animate();
 </script>
 </body>
 </html>
